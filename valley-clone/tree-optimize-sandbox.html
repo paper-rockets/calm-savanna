@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tree optimize sandbox</title>
+<!-- Sandbox for the Savanna 2 trees and a wind-swept acacia variant. The stock trees use the same seeds,
+     heights, detail levels and materials as tree-shapes.js. For each of the game's 4 levels
+     (Full / Near pieces / Middle / Far) two sliders thin the copy: "Wood triangles kept" (trunk and limbs, meshoptimizer) and
+     "Leaf cards kept" (cards are dropped, the rest grow a little to keep the crown's size). Compare Original / Optimised, look from
+     the distance each level is used at, and read triangles and FPS (Copies = many of each tree, to feel the cost).
+     This page changes NOTHING in the game; "Copy numbers" gives the settings to port after the owner approves.
+     Address switches: &level=0..3, &view=orig|opt|painted|soft, &angle=above, &show=all|acacia|acacia-c|baobab|baobab-a|bush -->
+<style>
+  :root { --panel: #1d2630; --line: #3a4a58; --text: #eef3f6; --muted: #9fb0bd; --accent: #e0b23a; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1cb9fa; font: 15px system-ui, sans-serif; color: var(--text); }
+  #view { position: fixed; inset: 0; touch-action: none; }
+  #stats { position: fixed; left: 10px; top: 10px; max-width: calc(100vw - 20px); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; line-height: 1.4; }
+  #open { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 20px; font-size: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  #panel { position: fixed; right: 0; top: 0; bottom: 0; width: 330px; background: var(--panel); border-left: 1px solid var(--line); padding: 14px; box-sizing: border-box; overflow-y: auto; }
+  #panel h3 { margin: 4px 0 8px; font-size: 16px; }
+  label { display: block; margin: 10px 0 2px; color: var(--muted); font-size: 13px; }
+  label .v { float: right; color: var(--text); }
+  input[type=range] { width: 100%; height: 32px; accent-color: var(--accent); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row button, .big { flex: 1 1 auto; min-height: 40px; min-width: 44px; border-radius: 6px; border: 1px solid var(--line); background: #121a21; color: var(--text); font-size: 15px; }
+  .row button.on { background: var(--accent); color: #1d2630; border-color: var(--accent); }
+  .big { display: block; width: 100%; margin-top: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 8px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 3px 4px; text-align: right; white-space: nowrap; }
+  td:first-child, th:first-child { text-align: left; }
+  #close { display: none; }
+  @media (min-width: 768px) { #open { display: none; } body.canopy-preview #view { right: 330px; } }
+  body.canopy-mode #paint-controls { display: none; }
+  #canopy-tip { display: none; margin: 12px 0; color: var(--muted); font-size: 13px; }
+  body.canopy-mode #canopy-tip { display: block; }
+  @media (max-width: 767px) {
+    #panel { top: auto; left: 0; width: auto; max-height: 66vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; transform: translateY(100%); transition: transform .2s; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    #panel.open { transform: none; }
+    #close { display: block; width: 100%; min-height: 44px; margin-top: 12px; border-radius: 8px; border: 1px solid var(--line); background: #121a21; color: var(--text); font-size: 16px; }
+  }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="view"></div>
+<div id="stats">loading</div>
+<button id="open">Settings</button>
+<div id="panel">
+  <h3>Heavy trees: make them lighter</h3>
+  <label>Show</label><div class="row" id="which"></div>
+  <label>Compare</label><div class="row" id="cmp"></div>
+  <label>Camera angle</label><div class="row" id="angle"></div>
+  <label>Level (what the game draws at that distance)</label><div class="row" id="lvl"></div>
+  <label>Look from</label><div class="row" id="dist"></div>
+  <label>Copies of each tree (speed test) <span class="v" id="v-copies"></span></label><input id="copies" type="range" min="1" max="40" step="1" value="1">
+  <p id="canopy-tip">Original trunks and a light leaf breeze. Drag to orbit.</p>
+  <div id="thinning">
+  <h3 style="margin-top:16px">This level: thin it</h3>
+  <label for="wood">Wood triangles kept <span class="v" id="v-wood"></span></label><input id="wood" type="range" min="5" max="100" step="1">
+  <label for="leaf">Leaf cards kept <span class="v" id="v-leaf"></span></label><input id="leaf" type="range" min="5" max="100" step="1">
+  <label for="size">Leaf card size <span class="v" id="v-size"></span></label><input id="size" type="range" min="40" max="200" step="1">
+  <label for="core">Filler blocks inside crown <span class="v" id="v-core"></span></label><input id="core" type="range" min="0" max="150" step="5">
+  <button class="big" id="auto" style="margin-top:0;margin-bottom:6px">Auto optimise all (wood only)</button>
+  <div class="row"><button id="reset">Reset this level</button><button id="resetAll">Reset all</button></div>
+  </div>
+  <div id="paint-controls">
+  <h3 style="margin-top:16px">Painted look (acacia and bushes)</h3>
+  <label>Leaf picture (reloads the page)</label><div class="row" id="leafpic"></div>
+  <label>Leaf edge cut (low = rounder dabs) <span class="v" id="v-cut"></span></label><input id="cut" type="range" min="10" max="70" step="1">
+  <label>Soft colour steps <span class="v" id="v-soft"></span></label><input id="soft" type="range" min="0" max="100" step="1" value="0">
+  <label>Few colours (light top, dark underside) <span class="v" id="v-flat"></span></label><input id="flat" type="range" min="0" max="100" step="1" value="0">
+  <label>Flat layered crown <span class="v" id="v-tier"></span></label><input id="tier" type="range" min="0" max="100" step="1" value="0">
+  <label>Layer gap <span class="v" id="v-step"></span></label><input id="step" type="range" min="50" max="300" step="5" value="140">
+  <label>Brush grain <span class="v" id="v-stroke"></span></label><input id="stroke" type="range" min="0" max="100" step="1" value="0">
+  <label>Smooth leaf edges</label><div class="row" id="smooth"></div>
+  </div>
+  <label>Sun height <span class="v" id="v-sun"></span></label><input id="sun" type="range" min="10" max="80" step="1" value="42">
+  <table id="table"></table>
+  <button class="big" id="copy">Copy numbers</button>
+  <button id="close">Close</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadFluffy, fluffyTree, fluffyMaterial, setFluffySun, VALLEY_TREE_LIGHT } from './js/infinite/fluffy-trees.js';
+import { ACACIA, paintAcaciaBark, paintAcaciaLeaves } from './js/infinite/fluffy-acacia.js';
+import { loadAcaciaModel } from './js/infinite/acacia-model.js';
+import { BAOBABS, BAOBAB_TUNE, loadBaobabModels } from './js/infinite/fluffy-baobab.js';
+import { compactTreeGeometry } from './js/infinite/tree-lod.js';
+import { MeshoptSimplifier as S } from './js/vendor/meshopt_simplifier.js';
+import { sharedUniforms } from './js/fluffy/tree-material.js';
+import { BUSH_FILL_TRIANGLES, shapePaintedCanopy, shapeWindSweptAcacia, installPaintedCanopyMaterial, addSoftCanopyFill, addBaobabCanopyFill, softenPaintedCanopyMaterial, installCanopyFillEdge, installPaintedBaobabBark } from './sandbox-painted-canopies.js';
+
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const phone = matchMedia('(max-width: 767px)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.5 : 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return clamp( mix( vec3( l ), c, 1.15 ), 0.0, 1.0 ); }');
+renderer.toneMapping = THREE.CustomToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('view').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+{
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#03a6f4'); gr.addColorStop(0.6, '#1cb9fa'); gr.addColorStop(1, '#43d6fb'); g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace;
+}
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 3000);
+scene.add(new THREE.HemisphereLight('#e4f1ff', '#7f8a58', 0.9));
+const sun = new THREE.DirectionalLight('#fff3dc', 2.0); scene.add(sun, sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+sun.shadow.bias = -0.0005;
+setFluffySun(sun);
+VALLEY_TREE_LIGHT.value = 1;
+const ground = new THREE.Mesh(new THREE.CircleGeometry(900, 64).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#e0a830' }));
+ground.receiveShadow = true; scene.add(ground);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 2; controls.maxDistance = 600; controls.maxPolarAngle = Math.PI * 0.495;
+
+await S.ready;
+await loadFluffy();
+await loadAcaciaModel();
+await loadBaobabModels();
+
+// ---- Savanna 2 trees and a sandbox-only acacia crown ----
+const NAMES = ['Acacia A', 'Acacia B', 'Acacia C', 'Baobab A', 'Baobab B', 'Baobab C', 'Baobab D', 'Bush A', 'Bush B'];
+// [species, seed slot, height, optional shape]
+const SPEC = [[ACACIA, 22, 8.4], [ACACIA, 23, 8.4], [ACACIA, 33, 8.4, 'wind-swept'], ['Baobab A', 24], ['Baobab B', 25], ['Baobab C', 26], ['Baobab D', 27], ['Oak', 10, 1.9, 'bush'], ['Beech/Elm', 11, 1.9, 'bush']];
+// ground bush = the leaf cards of a small oak / beech, bark dropped, squashed to 1.35 m tall (copied from tree-shapes.js groundBush)
+function groundBush(g) {
+  const info = g.attributes.aInfo, oldIndex = g.index.array, leaves = [];
+  for (let i = 0; i < oldIndex.length; i += 3) {
+    const a = oldIndex[i], b = oldIndex[i + 1], c = oldIndex[i + 2];
+    if (info.getX(a) < 1.5 && info.getX(b) < 1.5 && info.getX(c) < 1.5) leaves.push(a, b, c);
+  }
+  g.setIndex(new THREE.BufferAttribute(new oldIndex.constructor(leaves), 1));
+  const crown = compactTreeGeometry(g);
+  crown.computeBoundingBox();
+  const { min, max } = crown.boundingBox, height = Math.max(0.1, max.y - min.y);
+  crown.translate(0, -min.y, 0).scale(1.18, 1.35 / height, 1.18);
+  crown.computeBoundingBox(); crown.computeBoundingSphere();
+  return crown;
+}
+paintAcaciaLeaves(fluffyMaterial(ACACIA));
+// ---- painted look tests (owner 2026-11-21, flat storybook acacias: few colour masses, light top, dark underside,
+// soft rounded edges, fine brush grain). Sandbox only: an extra change on top of the acacia material.
+const PAINT = { uSbTier: { value: 0 }, uSbStep: { value: 1.4 }, uSbSoft: { value: 0 }, uSbFlat: { value: 0 }, uSbStroke: { value: 0 },
+  uSbTop: { value: new THREE.Color('#9aab3a') }, uSbUnder: { value: new THREE.Color('#4a6024') } };
+let cutU = null;
+{
+  const m = fluffyMaterial(ACACIA), prev = m.onBeforeCompile;
+  m.onBeforeCompile = function (sh, r) {
+    prev.call(this, sh, r);
+    Object.assign(sh.uniforms, PAINT);
+    // flat layered crown: leaves are pressed into thin plates (one every uSbStep metres), so the dome reads as stacked discs
+    sh.vertexShader = 'uniform float uSbTier, uSbStep;\nvarying float vSbPlate;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vSbPlate = -1.0;
+      if (aInfo.x < 1.5 && uSbTier > 0.001 && transformed.y > 3.0) {   // above 3 m: acacia crowns only, bushes keep their shape
+        float sbBase = floor(transformed.y / uSbStep) * uSbStep;
+        vSbPlate = (transformed.y - sbBase) / uSbStep;   // 0 = bottom of its plate, 1 = top
+        transformed.y = mix(transformed.y, sbBase + (transformed.y - sbBase) * 0.25, uSbTier);
+        transformed.xz *= 1.0 + 0.12 * uSbTier;
+      }`);
+    cutU = sh.uniforms.uAlphaCut;
+    if (cutU && !$('cut').dataset.set) { $('cut').value = Math.round(cutU.value * 100); $('v-cut').textContent = $('cut').value + ' %'; $('cut').dataset.set = 1; }
+    sh.fragmentShader = 'uniform float uSbSoft, uSbFlat, uSbStroke;\nuniform vec3 uSbTop, uSbUnder;\nvarying float vSbPlate;\n' + sh.fragmentShader
+      .replace(/smoothstep\((0\.\d+), (0\.\d+), tone\)/g, 'smoothstep($1 - uSbSoft, $2 + uSbSoft, tone)')
+      .replace('float tone = crownH', `float sbGrain = texture2D(uNoiseMap, vec2(dot(vWorldPos.xz, vec2(0.8, 0.6)) * 0.7, vWorldPos.y * 6.0 + dot(vWorldPos.xz, vec2(-0.6, 0.8)) * 0.35)).r * 0.6
+                      + texture2D(uNoiseMap, vWorldPos.xz * 1.9 + vWorldPos.y * 0.7).r * 0.4 - 0.5;
+        float tone = uSbStroke * sbGrain * 0.45 + crownH`)
+      .replace('gl_FragColor.rgb = treeTint(pc,', `{
+          // on a layered crown each plate is light on top, dark under it; otherwise the whole crown splits by height
+          float sbT = vSbPlate >= 0.0 ? vSbPlate * 0.8 + puffyDir.y * 0.15 + uSbStroke * sbGrain * 0.3 + 0.1 : tone;
+          float sbSide = smoothstep(0.48 - 0.03 - uSbSoft, 0.48 + 0.03 + uSbSoft, sbT);
+          vec3 two = mix(uSbUnder, uSbTop, sbSide) * (1.0 + uSbStroke * sbGrain * 0.35);
+          pc = mix(pc, two, uSbFlat);
+        }
+        gl_FragColor.rgb = treeTint(pc,`);
+  };
+  const key = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => key() + '-sb-paint1';
+}
+for (const n of Object.keys(BAOBABS)) paintAcaciaBark(fluffyMaterial(n));
+paintAcaciaBark(fluffyMaterial(ACACIA));
+const LEVELS = ['Full (close)', 'Near pieces', 'Middle', 'Far'];
+const DIST = [[10, 'About 10 m'], [40, 'About 40 m'], [90, 'About 90 m'], [180, 'About 180 m']];
+const trees = SPEC.map(([name, s, h, kind], i) => {
+  const own = name === ACACIA, bush = kind === 'bush', windSwept = kind === 'wind-swept', mat = bush ? fluffyMaterial(ACACIA) : fluffyMaterial(name);
+  const L = fluffyTree(name, 11 + s, h ?? BAOBAB_TUNE.height[BAOBABS[name]], 1);
+  // game slots: acacia = L0 / L1 / L2 / L3 ; baobab = L0 then L1 at every other distance ; bush = near crown, then its middle, then far (tree-shapes.js)
+  let src = own ? [L[0], L[1], L[2], L[3]] : [L[0], L[1], L[1], L[1]];
+  if (bush) { const near = groundBush(L[0]), mid = groundBush(L[2]), far = groundBush(L[4]); src = [near, mid, far, far]; }
+  if (windSwept) src.forEach(shapeWindSweptAcacia);
+  src[0].computeBoundingBox();
+  return { name: NAMES[i], mat, windSwept, src, opt: src.map(g => g), canopyEdits: [], canopyCache: [], canopyBudgets: [], cfg: src.map(() => ({ wood: 100, leaf: 100, size: 100, core: 100 })), w: src[0].boundingBox.max.x - src[0].boundingBox.min.x };
+});
+
+// ---- thinning ----
+function count(g) { const ix = g.index.array, ai = g.attributes.aInfo; let w = 0, l = 0; for (let i = 0; i < ix.length; i += 3) (ai.getX(ix[i]) < 1.5 ? l++ : w++); return { wood: w, leaf: l, all: w + l }; }
+// leafSize = extra scale of every kept card, in % (100 = as built; cards already grow by themselves when others are dropped)
+// coreSize = scale of the solid filler blocks (the small dark shapes inside each leaf clump), in %; 0 removes them
+function optimise(g, woodPct, leafPct, leafSize = 100, coreSize = 100) {
+  if (woodPct >= 100 && leafPct >= 100 && leafSize === 100 && coreSize === 100) return g;
+  const ix = g.index.array, ai = g.attributes.aInfo, pos = g.attributes.position, nrm = g.attributes.normal, uv = g.attributes.uv;
+  const leafTris = [], woodTris = [];
+  for (let i = 0; i < ix.length; i += 3) (ai.getX(ix[i]) < 1.5 ? leafTris : woodTris).push(ix[i], ix[i + 1], ix[i + 2]);
+  // wood: meshoptimizer, smooth shading and uv kept
+  let wood = new Uint32Array(woodTris);
+  const target = Math.max(12, Math.round(wood.length / 3 * woodPct / 100)) * 3;
+  if (woodPct < 100 && wood.length > target) {
+    // The wood has texture seams (the same point stored twice). To the simplifier a seam is an open edge it must not move, so it
+    // collapsed the trunks into cones. Weld the copies of each point first (one vertex per position), simplify the welded
+    // mesh smoothly, and let the result point at one copy of each vertex.
+    const n = pos.count, canon = new Uint32Array(n), seen = new Map(), P0 = pos.array;
+    for (let i = 0; i < n; i++) {
+      const key = Math.round(P0[i * 3] * 1e4) + ',' + Math.round(P0[i * 3 + 1] * 1e4) + ',' + Math.round(P0[i * 3 + 2] * 1e4);
+      const f = seen.get(key); if (f === undefined) { seen.set(key, i); canon[i] = i; } else canon[i] = f;
+    }
+    const welded = new Uint32Array(wood.length); for (let i = 0; i < wood.length; i++) welded[i] = canon[wood[i]];
+    let best = null;
+    for (const err of [0.02, 0.06, 0.15, 0.4, 1]) {   // gentlest error that reaches the target
+      const [o] = S.simplify(welded, P0, 3, target, err, ['Sparse']);   // Sparse: the trunk pieces are scattered through a big vertex list; without it the simplifier stalled near 90 %
+      best = o; if (o.length <= target * 1.15) break;
+    }
+    wood = best;
+  }
+  // leaf cards: components of up to 6 triangles of type 0 are cards; thin them, grow the kept ones. Solid cores (type 1) stay.
+  const out = g.clone(), P = Float32Array.from(pos.array);
+  let leaves = new Uint32Array(leafTris);
+  if (leafPct < 100 || leafSize !== 100 || coreSize !== 100) {
+    const par = new Map(), find = a => { while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
+    for (let i = 0; i < leaves.length; i += 3) {
+      for (let k = 0; k < 3; k++) if (!par.has(leaves[i + k])) par.set(leaves[i + k], leaves[i + k]);
+      par.set(find(leaves[i]), find(leaves[i + 1])); par.set(find(leaves[i + 1]), find(leaves[i + 2]));
+    }
+    const comps = new Map();
+    for (let i = 0; i < leaves.length; i += 3) { const c = find(leaves[i]); (comps.get(c) || comps.set(c, []).get(c)).push(i); }
+    const cards = [], keep = [];
+    for (const [c, list] of comps) (list.length <= 6 && ai.getX(leaves[list[0]]) < 0.5 ? cards : keep).push(list);
+    cards.sort((a, b) => ((a[0] * 2654435761) >>> 0) - ((b[0] * 2654435761) >>> 0));   // fixed shuffle
+    // centre and radius of a card / block
+    const cen = list => {
+      const vs = new Set(); for (const t of list) vs.add(leaves[t]), vs.add(leaves[t + 1]), vs.add(leaves[t + 2]);
+      let cx = 0, cy = 0, cz = 0; for (const v of vs) { cx += P[v * 3]; cy += P[v * 3 + 1]; cz += P[v * 3 + 2]; }
+      cx /= vs.size; cy /= vs.size; cz /= vs.size;
+      let r = 0; for (const v of vs) r = Math.max(r, Math.hypot(P[v * 3] - cx, P[v * 3 + 1] - cy, P[v * 3 + 2] - cz));
+      return { c: [cx, cy, cz], r };
+    };
+    const ci = cards.map(cen);
+    const target = Math.round(cards.length * leafPct / 100);
+    let keptIdx = cards.map((_, i) => i);
+    if (target < cards.length) {
+      // Keep the crown's OUTSIDE, drop the inside first. Thinning evenly also thinned the outer shell, so the crown's outline broke
+      // into loose bits ("floaters"); the inner cards are hidden behind the outer ones anyway. Each card gets a direction from the
+      // crown's middle (crown squashed to a ball, so the flat acacia works too) and how far out it sits; in each of 128 directions
+      // the same share of cards is kept, the outermost ones.
+      // Replaced (owner 2026-11-21: still holes from above): the crown is many lumpy clumps, so "outermost per direction" dropped
+      // whole clump tops. Now: look at the crown from 32 directions spread over a ball (more from above and the sides than from
+      // below), draw each card as a disc into a small depth grid, and count in how many grid cells it is the front card.
+      // Cards that are seen most stay; cards never seen in front (hidden inside) go first.
+      const ND = 32, score = new Float32Array(cards.length), rs = ci.map(x => x.r).sort((a, b) => a - b), cell = Math.max(0.05, rs[rs.length >> 1] * 0.7);
+      for (let d = 0; d < ND; d++) {
+        const y = 1 - (d + 0.5) / ND * 1.6, s = Math.sqrt(1 - y * y), a = d * 2.39996;   // spiral, from the top down to a little below the side
+        const dir = [Math.cos(a) * s, y, Math.sin(a) * s];
+        const up = Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+        let ux = up[1] * dir[2] - up[2] * dir[1], uy = up[2] * dir[0] - up[0] * dir[2], uz = up[0] * dir[1] - up[1] * dir[0]; const ul = Math.hypot(ux, uy, uz); ux /= ul; uy /= ul; uz /= ul;
+        const vx = dir[1] * uz - dir[2] * uy, vy = dir[2] * ux - dir[0] * uz, vz = dir[0] * uy - dir[1] * ux;
+        const front = new Map();   // cell -> [depth, card]
+        ci.forEach(({ c, r }, i) => {
+          const pu = c[0] * ux + c[1] * uy + c[2] * uz, pv = c[0] * vx + c[1] * vy + c[2] * vz, depth = c[0] * dir[0] + c[1] * dir[1] + c[2] * dir[2];   // bigger depth = nearer the viewer
+          const rc = Math.max(1, Math.round(r * 0.8 / cell)), cu = Math.round(pu / cell), cv = Math.round(pv / cell);
+          for (let a2 = -rc; a2 <= rc; a2++) for (let b2 = -rc; b2 <= rc; b2++) {
+            if (a2 * a2 + b2 * b2 > rc * rc) continue;
+            const key = (cu + a2) * 100003 + (cv + b2), f = front.get(key);
+            if (!f || depth > f[0]) front.set(key, [depth, i]);
+          }
+        });
+        for (const [, i] of front.values()) score[i] += 1;
+      }
+      keptIdx = cards.map((_, i) => i).sort((a, b) => score[b] - score[a] || a - b).slice(0, target);
+      window.__seen = { cards: cards.length, everSeen: [...score].filter(v => v > 0).length, kept: target };
+    }
+    const kept = keptIdx.map(i => cards[i]), grow = Math.min(1.7, 1 / Math.sqrt(leafPct / 100)) * leafSize / 100;
+    const res = [];
+    for (const list of keep) {
+      if (coreSize === 0) continue;   // blocks removed
+      if (coreSize !== 100) {
+        const vs = new Set(); for (const t of list) vs.add(leaves[t]), vs.add(leaves[t + 1]), vs.add(leaves[t + 2]);
+        let cx = 0, cy = 0, cz = 0; for (const v of vs) { cx += P[v * 3]; cy += P[v * 3 + 1]; cz += P[v * 3 + 2]; }
+        cx /= vs.size; cy /= vs.size; cz /= vs.size;
+        for (const v of vs) { const k = coreSize / 100; P[v * 3] = cx + (P[v * 3] - cx) * k; P[v * 3 + 1] = cy + (P[v * 3 + 1] - cy) * k; P[v * 3 + 2] = cz + (P[v * 3 + 2] - cz) * k; }
+      }
+      for (const t of list) res.push(leaves[t], leaves[t + 1], leaves[t + 2]);
+    }
+    for (const list of kept) {
+      const vs = new Set(); for (const t of list) vs.add(leaves[t]), vs.add(leaves[t + 1]), vs.add(leaves[t + 2]);
+      let cx = 0, cy = 0, cz = 0; for (const v of vs) { cx += P[v * 3]; cy += P[v * 3 + 1]; cz += P[v * 3 + 2]; }
+      cx /= vs.size; cy /= vs.size; cz /= vs.size;
+      for (const v of vs) { P[v * 3] = cx + (P[v * 3] - cx) * grow; P[v * 3 + 1] = cy + (P[v * 3 + 1] - cy) * grow; P[v * 3 + 2] = cz + (P[v * 3 + 2] - cz) * grow; }
+      for (const t of list) res.push(leaves[t], leaves[t + 1], leaves[t + 2]);
+    }
+    leaves = new Uint32Array(res);
+  }
+  const all = new Uint32Array(wood.length + leaves.length); all.set(leaves, 0); all.set(wood, leaves.length);
+  out.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  out.setIndex(new THREE.BufferAttribute(all, 1));
+  out.computeBoundingBox(); out.computeBoundingSphere();
+  return out;
+}
+
+// ---- scene objects ----
+const group = new THREE.Group(); scene.add(group);
+// Negative selection values are species groups, other values select one tree.
+const TARGET_PAIR = -5, PAINTED_MODE = 2, SOFT_MODE = 3;
+const SHOW_LINKS = new Map([['all', -1], ['acacia', -2], ['baobab', -3], ['bush', -4],
+  ['acacia-c', NAMES.indexOf('Acacia C')], ['baobab-a', NAMES.indexOf('Baobab A')]]);
+const COMPARE = ['Original', 'Optimised', 'Painted canopies', 'Soft canopies'];
+const view = q.get('view');
+let cmp = view === 'soft' ? SOFT_MODE : view === 'painted' ? PAINTED_MODE : view === 'orig' ? 0 : 1;
+const isCanopyMode = () => cmp >= PAINTED_MODE;
+let level = +(q.get('level') || 0), which = SHOW_LINKS.get(q.get('show')) ?? (isCanopyMode() ? TARGET_PAIR : -2);
+let dist = ['acacia-c', 'bush'].includes(q.get('show')) ? 0 : 1, copies = 1, angle = q.get('angle') === 'above' ? 1 : 0;
+const paintedMaterials = new Map(), softMaterials = new Map(), bushMaterials = new Map();
+const paintedStrength = { value: 1 };
+const originalWind = sharedUniforms.uWindStrength.value;
+function paintedPreset(tree, level) {
+  return tree.name.startsWith('Acacia')
+    ? { species: 'acacia', leaf: [36, 42, 85, 100][level], size: [96, 96, 98, 100][level], core: 85 }
+    : { species: 'baobab', leaf: 100, size: 110, core: 100 };
+}
+function cardBudgetForFill(geometry, leaf, size, fillTriangles = 170) {
+  const info = geometry.getAttribute('aInfo'), index = geometry.getIndex().array;
+  let cardTriangles = 0;
+  for (let i = 0; i < index.length; i += 3) {
+    if (info.getX(index[i]) < 0.5) cardTriangles++;
+  }
+  const keep = Math.max(5, leaf - Math.ceil(fillTriangles * 100 / Math.max(1, cardTriangles)));
+  const growth = (percent) => Math.min(1.7, 1 / Math.sqrt(percent / 100));
+  return { leaf: keep, size: size * growth(leaf) / growth(keep) };
+}
+function canopySettings(tree, level) {
+  const original = tree.cfg[level];
+  if (tree.name.startsWith('Bush')) {
+    const edits = tree.canopyEdits[level];
+    if (level >= 2) return { ...original, ...edits };
+    const core = edits?.core ?? original.core;
+    const leaf = Math.min(original.leaf, level === 0 ? 54 : 62);
+    const size = original.size * (level === 0 ? 0.86 : 0.90);
+    const budget = core > 0
+      ? cardBudgetForFill(tree.src[level], leaf, size, BUSH_FILL_TRIANGLES)
+      : { leaf, size };
+    return { ...original, leaf: budget.leaf, size: Math.round(budget.size), ...edits };
+  }
+  const preset = paintedPreset(tree, level);
+  const fillBaobab = preset.species === 'baobab' && level < 2;
+  const budget = fillBaobab
+    ? tree.canopyBudgets[level] ??= cardBudgetForFill(tree.src[level], preset.leaf, preset.size)
+    : preset;
+  return { wood: original.wood, leaf: budget.leaf, size: Math.round(budget.size),
+    core: preset.core, ...tree.canopyEdits[level] };
+}
+function previewGeometry(tree, level) {
+  const bush = tree.name.startsWith('Bush');
+  if (bush && level >= 2 && !tree.canopyEdits[level]) return tree.opt[level];
+  const { wood, leaf, size, core } = canopySettings(tree, level);
+  const cache = tree.canopyCache;
+  const key = [wood, leaf, size, core].join(',');
+  const cached = cache[level];
+  if (cached?.key === key) return cached.geometry;
+  const original = tree.src[level];
+  const reduced = optimise(original, wood, leaf, size, core);
+  const geometry = reduced === original ? original.clone() : reduced;
+  if (bush) {
+    if (level < 2 && core > 0) {
+      // Fit the fill to the full crown, including parts where interior cards were removed.
+      addSoftCanopyFill(THREE, geometry, { compact: true, moreCoverage: true, amount: core / 100, foliage: original });
+    }
+  } else {
+    const preset = paintedPreset(tree, level);
+    if (!tree.windSwept) shapePaintedCanopy(geometry, preset.species);
+    if (level < 2 && core > 0) {
+      if (preset.species === 'acacia') {
+        addSoftCanopyFill(THREE, geometry, { moreCoverage: true, amount: core / preset.core });
+      } else {
+        addBaobabCanopyFill(THREE, geometry, core / preset.core);
+      }
+    }
+  }
+  cached?.geometry.dispose();
+  cache[level] = { key, geometry };
+  return geometry;
+}
+function paintedMaterial(tree) {
+  const bush = tree.name.startsWith('Bush');
+  const materials = bush ? bushMaterials : cmp === SOFT_MODE ? softMaterials : paintedMaterials;
+  if (!materials.has(tree.mat)) {
+    const original = tree.mat;
+    const material = original.clone();
+    material.onBeforeCompile = original.onBeforeCompile;
+    material.customProgramCacheKey = original.customProgramCacheKey.bind(original);
+    material.userData.fluffyDepth = original.userData.fluffyDepth;
+    if (!bush) {
+      const species = tree.name.startsWith('Acacia') ? 'acacia' : 'baobab';
+      installPaintedCanopyMaterial(material, { species, strength: paintedStrength });
+      if (cmp === SOFT_MODE) softenPaintedCanopyMaterial(material, species);
+      if (species === 'baobab') installPaintedBaobabBark(material);
+    }
+    installCanopyFillEdge(material, { bush });
+    materials.set(tree.mat, material);
+  }
+  return materials.get(tree.mat);
+}
+let meshes = [];
+function build() {
+  group.clear(); meshes = [];
+  const painted = isCanopyMode();
+  sharedUniforms.uWindStrength.value = painted ? 0.045 : originalWind;
+  document.body.classList.toggle('canopy-preview', painted || which === TARGET_PAIR);
+  document.body.classList.toggle('canopy-mode', painted);
+  $('canopy-tip').textContent = 'Painted and Soft share these trim settings. Fills are drawn at close and near levels.';
+  size();
+  const list = pick();
+  // a group stands in a row, centred; the room between two trees follows their widths (about 1.1 x the average width + 2 m: crowns just clear each other)
+  let at = 0; list.forEach((t, li) => { if (li) at += (list[li - 1].w + t.w) / 2 * 1.1 + 2; t.x = at; });
+  const mid = at / 2; list.forEach(t => { t.x -= mid; });
+  list.forEach((t, li) => {
+    const material = painted ? paintedMaterial(t) : t.mat;
+    const geometry = painted ? previewGeometry(t, level) : cmp ? t.opt[level] : t.src[level];
+    const depth = material.userData.fluffyDepth;
+    for (let c = 0; c < copies; c++) {
+      const m = new THREE.Mesh(geometry, material);
+      m.castShadow = true; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth;
+      m.position.set(t.x, 0, -c * 14);   // copies stand behind each other, for the speed test
+      m.rotation.y = c * 1.3;
+      group.add(m); meshes.push([m, t]);
+    }
+  });
+  report();
+}
+function report() {
+  let tris = 0; meshes.forEach(([m]) => { tris += m.geometry.index.count / 3; });
+  $('stats').dataset.tris = tris;
+  $('stats').textContent = `${LEVELS[level]} | ${COMPARE[cmp]} | ${tris.toLocaleString()} triangles drawn` + ($('stats').dataset.fps ? ` | ${$('stats').dataset.fps} FPS` : '');
+  table();
+}
+function table() {
+  const rows = trees.map(t => { const o = count(t.src[level]), n = count(isCanopyMode() ? previewGeometry(t, level) : t.opt[level]); return `<tr><td>${t.name}</td><td>${o.wood}</td><td>${n.wood}</td><td>${o.leaf}</td><td>${n.leaf}</td><td><b>${n.all}</b></td></tr>`; }).join('');
+  $('table').innerHTML = `<tr><th>${LEVELS[level]}</th><th>wood</th><th>now</th><th>leaf</th><th>now</th><th>total</th></tr>` + rows;
+}
+function frame() {
+  const list = pick(), b = new THREE.Box3();
+  list.forEach(t => b.union(t.src[0].boundingBox));
+  const h = b.max.y;
+  let d = DIST[dist][0];   // the real distance from the camera to the tree (to the middle of the row when a group shows)
+  const paintPreview = isCanopyMode() || which === TARGET_PAIR;
+  if (phone || paintPreview) {   // narrow screen: step back far enough that the whole row fits across
+    const rowW = Math.max(...list.map(t => t.x + t.w / 2)) - Math.min(...list.map(t => t.x - t.w / 2));
+    const halfH = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+    d = Math.max(d, rowW * 0.55 / Math.tan(halfH));
+  }
+  controls.target.set(0, h * 0.45, 0);
+  controls.maxPolarAngle = paintPreview ? Math.PI * 0.57 : Math.PI * 0.495;
+  if (angle === 1) camera.position.set(0, h * 0.45 + d, d * 0.10);
+  else if (paintPreview) camera.position.set(0, Math.min(2.4, h * 0.25), d);
+  else camera.position.set(Math.sin(0.5) * 0.3 * d, h * 0.45 + d * 0.12, d);
+  controls.update();
+}
+function apply() {
+  const t = pick();   // a group or one tree chosen = only that tree changes (acacias and baobabs need different numbers)
+  const wood = +$('wood').value, leaf = +$('leaf').value, size = +$('size').value, core = +$('core').value;
+  t.forEach(tr => { tr.cfg[level] = { wood, leaf, size, core }; tr.opt[level] = optimise(tr.src[level], wood, leaf, size, core); });
+  build();
+}
+
+// ---- panel ----
+const GROUPS = [['All', -1], ['All acacia', -2], ['All baobab', -3], ['All bush', -4], ['Both targets', TARGET_PAIR]];
+const treeGroups = new Map([
+  [-1, trees],
+  [-2, trees.filter(tree => tree.name.startsWith('Acacia'))],
+  [-3, trees.filter(tree => tree.name.startsWith('Baobab'))],
+  [-4, trees.filter(tree => tree.name.startsWith('Bush'))],
+  [TARGET_PAIR, [trees[0], trees[NAMES.indexOf('Baobab A')]]],
+]);
+const pick = () => treeGroups.get(which) ?? [trees[which]];
+const buttons = (box, labels, get, set) => {
+  labels.forEach((t, i) => { const bt = document.createElement('button'); bt.textContent = t; bt.onclick = () => { set(i); paint(); }; box.appendChild(bt); });
+  const paint = () => [...box.children].forEach((bt, i) => bt.classList.toggle('on', i === get()));
+  paint();
+};
+function syncSliders() {
+  const tree = pick()[0], canopy = isCanopyMode();
+  const settings = canopy ? canopySettings(tree, level) : tree.cfg[level];
+  for (const field of ['wood', 'leaf', 'size', 'core']) {
+    $(field).value = settings[field];
+    $('v-' + field).textContent = settings[field] + ' %';
+  }
+  $('reset').textContent = canopy ? 'Reset level foliage' : 'Reset this level';
+  $('resetAll').textContent = canopy ? 'Reset all foliage' : 'Reset all';
+}
+const SHOW = [...GROUPS, ...NAMES.map((n, i) => [n.replace('Acacia ', 'Ac ').replace('Baobab ', 'Ba '), i])];
+buttons($('which'), SHOW.map(([name]) => name), () => SHOW.findIndex(([, value]) => value === which), i => {
+  which = SHOW[i][1]; syncSliders(); build(); frame();
+});
+buttons($('cmp'), COMPARE, () => cmp, i => { cmp = i; syncSliders(); build(); frame(); });
+buttons($('angle'), ['Ground', 'Above'], () => angle, i => { angle = i; frame(); });
+buttons($('lvl'), LEVELS, () => level, i => { level = i; syncSliders(); build(); });
+buttons($('dist'), DIST.map(d => d[1]), () => dist, i => { dist = i; frame(); });
+$('wood').oninput = () => { $('v-wood').textContent = $('wood').value + ' %'; };
+$('leaf').oninput = () => { $('v-leaf').textContent = $('leaf').value + ' %'; };
+$('size').oninput = () => { $('v-size').textContent = $('size').value + ' %'; };
+$('core').oninput = () => { $('v-core').textContent = $('core').value + ' %'; };
+for (const field of ['wood', 'leaf', 'size', 'core']) {
+  $(field).onchange = () => {
+    if (!isCanopyMode()) {
+      cmp = 1;
+      [...$('cmp').children].forEach((button, i) => button.classList.toggle('on', i === cmp));
+      apply();
+      return;
+    }
+    const value = +$(field).value;
+    for (const tree of pick()) {
+      if (field === 'wood') {
+        const cfg = tree.cfg[level];
+        cfg[field] = value;
+        tree.opt[level] = optimise(tree.src[level], cfg.wood, cfg.leaf, cfg.size, cfg.core);
+      } else {
+        (tree.canopyEdits[level] ||= {})[field] = value;
+      }
+    }
+    syncSliders(); build();
+  };
+}
+$('reset').onclick = () => {
+  if (isCanopyMode()) {
+    for (const tree of pick()) delete tree.canopyEdits[level];
+    syncSliders(); build(); return;
+  }
+  $('wood').value = 100; $('leaf').value = 100; $('size').value = 100; $('core').value = 100; $('v-core').textContent = '100 %'; $('v-wood').textContent = '100 %'; $('v-leaf').textContent = '100 %'; $('v-size').textContent = '100 %'; apply(); };
+$('resetAll').onclick = () => {
+  if (isCanopyMode()) {
+    for (const tree of trees) tree.canopyEdits = [];
+    syncSliders(); build(); return;
+  }
+  trees.forEach(t => { t.cfg = t.src.map(() => ({ wood: 100, leaf: 100, size: 100, core: 100 })); t.opt = t.src.map(g => g); }); syncSliders(); build(); };
+// Auto: thin only the wood (smooth trunks hide it; leaves are left alone because fewer or smaller cards leave gaps and show the filler blocks).
+// Wood kept per level [full, near pieces, middle, far]: acacias have little wood and need more of it; baobabs are mostly wood.
+const AUTO = { acacia: [45, 45, 60, 80], baobab: [30, 30, 30, 30] };
+$('auto').onclick = () => {
+  trees.forEach(tr => {
+    const pct = tr.name.startsWith('Bush') ? [100, 100, 100, 100] : AUTO[tr.name.startsWith('Acacia') ? 'acacia' : 'baobab'];   // bushes have no wood
+    tr.src.forEach((g, l) => {
+      const cfg = isCanopyMode() ? { ...tr.cfg[l], wood: pct[l] } : { wood: pct[l], leaf: 100, size: 100, core: 100 };
+      tr.cfg[l] = cfg;
+      tr.opt[l] = optimise(g, cfg.wood, cfg.leaf, cfg.size, cfg.core);
+    });
+  });
+  if (!isCanopyMode()) cmp = 1;
+  [...$('cmp').children].forEach((button, i) => button.classList.toggle('on', i === cmp));
+  syncSliders(); build();
+};
+$('copies').oninput = () => { copies = +$('copies').value; $('v-copies').textContent = copies; build(); };
+$('v-copies').textContent = '1';
+$('copy').onclick = () => {
+  const lines = isCanopyMode() ? pick().map(t => {
+    const n = count(previewGeometry(t, level));
+    const settings = canopySettings(t, level);
+    return t.name + ': ' + LEVELS[level] + ' ' + COMPARE[cmp] + ' = ' + n.all + ' tris (' + n.wood + ' wood, ' + n.leaf + ' foliage)' +
+      ', wood ' + settings.wood + '%, leaf ' + settings.leaf + '%, size ' + settings.size + '%, blocks ' + settings.core + '%';
+  }) : trees.map(t => t.name + ': ' + LEVELS.map((l, i) => `${l} wood ${t.cfg[i].wood}% leaf ${t.cfg[i].leaf}% size ${t.cfg[i].size}% blocks ${t.cfg[i].core}% = ${count(t.opt[i]).all} tris (was ${count(t.src[i]).all})`).join(' | '));
+  const text = lines.join('\n'); navigator.clipboard?.writeText(text).catch(() => {}); $('stats').textContent = 'Numbers copied (' + lines.length + ' trees)'; window.__numbers = text;
+};
+const placeSun = () => { const e = +$('sun').value * Math.PI / 180, a = 2.2; sun.position.set(Math.cos(e) * Math.cos(a) * 80, Math.sin(e) * 80, Math.cos(e) * Math.sin(a) * 80); $('v-sun').textContent = $('sun').value + ' deg'; };
+$('sun').oninput = placeSun; placeSun();
+// painted look panel
+{
+  const now = q.get('acacialeaf') || 'birch', pics = [['birch', 'Birch (now)'], ['style', 'Fluffy'], ['toon', 'Toon']];
+  buttons($('leafpic'), pics.map(p => p[1]), () => Math.max(0, pics.findIndex(p => p[0] === now)), i => {
+    const u = new URLSearchParams(location.search); if (i === 0) u.delete('acacialeaf'); else u.set('acacialeaf', pics[i][0]);
+    location.search = u.toString();
+  });
+  const slide = (id, set) => { const f = () => { $('v-' + id).textContent = $(id).value + ' %'; set(+$(id).value / 100); }; $(id).oninput = f; f(); };
+  slide('soft', v => PAINT.uSbSoft.value = v * 0.3);
+  slide('flat', v => PAINT.uSbFlat.value = v);
+  slide('stroke', v => PAINT.uSbStroke.value = v);
+  slide('tier', v => PAINT.uSbTier.value = v);
+  $('step').oninput = () => { $('v-step').textContent = (+$('step').value / 100).toFixed(2) + ' m'; PAINT.uSbStep.value = +$('step').value / 100; }; $('step').oninput();
+  $('cut').oninput = () => { $('v-cut').textContent = $('cut').value + ' %'; if (cutU) cutU.value = +$('cut').value / 100; };
+  const mat = fluffyMaterial(ACACIA);
+  buttons($('smooth'), ['Off', 'On'], () => mat.alphaToCoverage ? 1 : 0, i => { mat.alphaToCoverage = i === 1; mat.needsUpdate = true; });
+  // a preset close to the owner's flat storybook pictures
+  for (const [id, v] of [['soft', q.get('soft')], ['flat', q.get('flat')], ['stroke', q.get('grain')], ['tier', q.get('tier')], ['step', q.get('gap')]]) if (v != null) { $(id).value = v; $(id).oninput(); }
+}
+$('open').onclick = () => $('panel').classList.add('open');
+$('close').onclick = () => $('panel').classList.remove('open');
+
+// owner's acacia choice (2026-11-21): Full and Near pieces = wood 29 %, leaf cards 44 %, size 100 %, blocks 100 % (floaters dropped)
+const START = { Acacia: [{ wood: 29, leaf: 44, size: 100, core: 100 }, { wood: 29, leaf: 44, size: 100, core: 100 }] };
+trees.forEach(tr => { const s = START[tr.name.split(' ')[0]]; if (s) s.forEach((c, l) => { tr.cfg[l] = { ...c }; tr.opt[l] = optimise(tr.src[l], c.wood, c.leaf, c.size, c.core); }); });
+syncSliders(); build(); frame();
+function size() { const w = $('view').clientWidth, h = $('view').clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', () => { size(); if (isCanopyMode() || which === TARGET_PAIR) frame(); }); size();
+let frames = 0, t0 = performance.now();
+renderer.setAnimationLoop(() => {
+  controls.update(); renderer.render(scene, camera);
+  frames++; const now = performance.now();
+  if (now - t0 > 1000) { $('stats').dataset.fps = Math.round(frames * 1000 / (now - t0)); frames = 0; t0 = now; report(); }
+});
+window.__sandbox = { trees, optimise, count, apply, build, camera, controls, THREE, get meshes() { return meshes; } };
+window.__ready = true;
+</script>
+</body></html>

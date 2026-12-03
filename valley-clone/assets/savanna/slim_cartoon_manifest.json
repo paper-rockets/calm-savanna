@@ -1,0 +1,122 @@
+[
+  {
+    "file": "slim_cartoon/teardrop_2001_forest.glb",
+    "preset": "TEARDROP",
+    "palette": "FOREST",
+    "seed": 2001,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 73628
+  },
+  {
+    "file": "slim_cartoon/teardrop_2018_lime.glb",
+    "preset": "TEARDROP",
+    "palette": "LIME",
+    "seed": 2018,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 55984
+  },
+  {
+    "file": "slim_cartoon/teardrop_2035_cream.glb",
+    "preset": "TEARDROP",
+    "palette": "CREAM",
+    "seed": 2035,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 59872
+  },
+  {
+    "file": "slim_cartoon/slim_oval_2101_forest.glb",
+    "preset": "SLIM_OVAL",
+    "palette": "FOREST",
+    "seed": 2101,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 73628
+  },
+  {
+    "file": "slim_cartoon/slim_oval_2118_sage.glb",
+    "preset": "SLIM_OVAL",
+    "palette": "SAGE",
+    "seed": 2118,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 56996
+  },
+  {
+    "file": "slim_cartoon/slim_oval_2135_blush.glb",
+    "preset": "SLIM_OVAL",
+    "palette": "BLUSH",
+    "seed": 2135,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 60740
+  },
+  {
+    "file": "slim_cartoon/slim_cloud_2201_forest.glb",
+    "preset": "SLIM_CLOUD",
+    "palette": "FOREST",
+    "seed": 2201,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 76176
+  },
+  {
+    "file": "slim_cartoon/slim_cloud_2218_lime.glb",
+    "preset": "SLIM_CLOUD",
+    "palette": "LIME",
+    "seed": 2218,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 57956
+  },
+  {
+    "file": "slim_cartoon/slim_cloud_2235_cream.glb",
+    "preset": "SLIM_CLOUD",
+    "palette": "CREAM",
+    "seed": 2235,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 63284
+  },
+  {
+    "file": "slim_cartoon/slim_wide_2301_forest.glb",
+    "preset": "SLIM_WIDE",
+    "palette": "FOREST",
+    "seed": 2301,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 76100
+  },
+  {
+    "file": "slim_cartoon/slim_wide_2318_sage.glb",
+    "preset": "SLIM_WIDE",
+    "palette": "SAGE",
+    "seed": 2318,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 60256
+  },
+  {
+    "file": "slim_cartoon/slim_wide_2335_blush.glb",
+    "preset": "SLIM_WIDE",
+    "palette": "BLUSH",
+    "seed": 2335,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 64292
+  }
+]

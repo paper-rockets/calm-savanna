@@ -1,0 +1,622 @@
+[
+ {
+  "name": "tree_fir_01_a",
+  "family": "fir",
+  "tris": {
+   "LOD0": 246,
+   "LOD1": 219,
+   "LOD2": 77,
+   "LOD3": 19
+  },
+  "kb": 28
+ },
+ {
+  "name": "tree_fir_01_b",
+  "family": "fir",
+  "tris": {
+   "LOD0": 575,
+   "LOD1": 403,
+   "LOD2": 147,
+   "LOD3": 47
+  },
+  "kb": 85
+ },
+ {
+  "name": "tree_fir_01_c",
+  "family": "fir",
+  "tris": {
+   "LOD0": 889,
+   "LOD1": 533,
+   "LOD2": 165,
+   "LOD3": 44
+  },
+  "kb": 113
+ },
+ {
+  "name": "tree_fir_01_d",
+  "family": "fir",
+  "tris": {
+   "LOD0": 1336,
+   "LOD1": 867,
+   "LOD2": 308,
+   "LOD3": 93
+  },
+  "kb": 183
+ },
+ {
+  "name": "tree_fir_01_e",
+  "family": "fir",
+  "tris": {
+   "LOD0": 1233,
+   "LOD1": 863,
+   "LOD2": 202,
+   "LOD3": 88
+  },
+  "kb": 170
+ },
+ {
+  "name": "tree_fir_02_a",
+  "family": "fir",
+  "tris": {
+   "LOD0": 1698,
+   "LOD1": 1103,
+   "LOD2": 325,
+   "LOD3": 84
+  },
+  "kb": 226
+ },
+ {
+  "name": "tree_fir_02_b",
+  "family": "fir",
+  "tris": {
+   "LOD0": 3181,
+   "LOD1": 2227,
+   "LOD2": 524,
+   "LOD3": 209
+  },
+  "kb": 423
+ },
+ {
+  "name": "tree_fir_02_c",
+  "family": "fir",
+  "tris": {
+   "LOD0": 3141,
+   "LOD1": 1885,
+   "LOD2": 550,
+   "LOD3": 96
+  },
+  "kb": 389
+ },
+ {
+  "name": "tree_fir_02_d",
+  "family": "fir",
+  "tris": {
+   "LOD0": 3324,
+   "LOD1": 1995,
+   "LOD2": 891,
+   "LOD3": 101
+  },
+  "kb": 443
+ },
+ {
+  "name": "tree_fir_03_a",
+  "family": "fir",
+  "tris": {
+   "LOD0": 2558,
+   "LOD1": 1791,
+   "LOD2": 672,
+   "LOD3": 67
+  },
+  "kb": 344
+ },
+ {
+  "name": "tree_fir_03_b",
+  "family": "fir",
+  "tris": {
+   "LOD0": 2684,
+   "LOD1": 1879,
+   "LOD2": 671,
+   "LOD3": 92
+  },
+  "kb": 362
+ },
+ {
+  "name": "tree_fir_03_c",
+  "family": "fir",
+  "tris": {
+   "LOD0": 1712,
+   "LOD1": 1369,
+   "LOD2": 411,
+   "LOD3": 69
+  },
+  "kb": 228
+ },
+ {
+  "name": "tree_fir_03_d",
+  "family": "fir",
+  "tris": {
+   "LOD0": 2176,
+   "LOD1": 1740,
+   "LOD2": 425,
+   "LOD3": 81
+  },
+  "kb": 276
+ },
+ {
+  "name": "tree_fir_04_a",
+  "family": "fir",
+  "tris": {
+   "LOD0": 2113,
+   "LOD1": 1691,
+   "LOD2": 422,
+   "LOD3": 30
+  },
+  "kb": 243
+ },
+ {
+  "name": "tree_fir_04_b",
+  "family": "fir",
+  "tris": {
+   "LOD0": 1908,
+   "LOD1": 1526,
+   "LOD2": 473,
+   "LOD3": 62
+  },
+  "kb": 244
+ },
+ {
+  "name": "tree_fir_04_c",
+  "family": "fir",
+  "tris": {
+   "LOD0": 2970,
+   "LOD1": 2375,
+   "LOD2": 446,
+   "LOD3": 92
+  },
+  "kb": 341
+ },
+ {
+  "name": "tree_pine_01_a",
+  "family": "pine",
+  "tris": {
+   "LOD0": 245,
+   "LOD1": 145,
+   "LOD2": 86,
+   "LOD3": 25
+  },
+  "kb": 39
+ },
+ {
+  "name": "tree_pine_01_b",
+  "family": "pine",
+  "tris": {
+   "LOD0": 425,
+   "LOD1": 252,
+   "LOD2": 147,
+   "LOD3": 26
+  },
+  "kb": 60
+ },
+ {
+  "name": "tree_pine_01_c",
+  "family": "pine",
+  "tris": {
+   "LOD0": 551,
+   "LOD1": 329,
+   "LOD2": 192,
+   "LOD3": 44
+  },
+  "kb": 79
+ },
+ {
+  "name": "tree_pine_01_d",
+  "family": "pine",
+  "tris": {
+   "LOD0": 736,
+   "LOD1": 441,
+   "LOD2": 258,
+   "LOD3": 45
+  },
+  "kb": 101
+ },
+ {
+  "name": "tree_pine_02_a",
+  "family": "pine",
+  "tris": {
+   "LOD0": 5014,
+   "LOD1": 3256,
+   "LOD2": 1586,
+   "LOD3": 334,
+   "LOD4": 101
+  },
+  "kb": 574
+ },
+ {
+  "name": "tree_pine_02_b",
+  "family": "pine",
+  "tris": {
+   "LOD0": 6940,
+   "LOD1": 4851,
+   "LOD2": 2770,
+   "LOD3": 471,
+   "LOD4": 185
+  },
+  "kb": 857
+ },
+ {
+  "name": "tree_pine_02_c",
+  "family": "pine",
+  "tris": {
+   "LOD0": 7261,
+   "LOD1": 3629,
+   "LOD2": 2177,
+   "LOD3": 346,
+   "LOD4": 146
+  },
+  "kb": 779
+ },
+ {
+  "name": "tree_pine_03_a",
+  "family": "pine",
+  "tris": {
+   "LOD0": 8640,
+   "LOD1": 5615,
+   "LOD2": 2590,
+   "LOD3": 458,
+   "LOD4": 178
+  },
+  "kb": 991
+ },
+ {
+  "name": "tree_pine_03_b",
+  "family": "pine",
+  "tris": {
+   "LOD0": 12857,
+   "LOD1": 8351,
+   "LOD2": 3848,
+   "LOD3": 692,
+   "LOD4": 129
+  },
+  "kb": 1477
+ },
+ {
+  "name": "tree_pine_03_c",
+  "family": "pine",
+  "tris": {
+   "LOD0": 15830,
+   "LOD1": 9497,
+   "LOD2": 4741,
+   "LOD3": 671,
+   "LOD4": 281
+  },
+  "kb": 1762
+ },
+ {
+  "name": "tree_pine_04_a",
+  "family": "pine",
+  "tris": {
+   "LOD0": 18134,
+   "LOD1": 10871,
+   "LOD2": 5509,
+   "LOD3": 801,
+   "LOD4": 178
+  },
+  "kb": 2000
+ },
+ {
+  "name": "tree_pine_04_b",
+  "family": "pine",
+  "tris": {
+   "LOD0": 11138,
+   "LOD1": 6678,
+   "LOD2": 3334,
+   "LOD3": 467,
+   "LOD4": 127
+  },
+  "kb": 1227
+ },
+ {
+  "name": "bush_simple_01_a",
+  "family": "simple",
+  "tris": {
+   "LOD0": 984,
+   "LOD1": 492,
+   "LOD2": 295,
+   "LOD3": 99
+  },
+  "kb": 145
+ },
+ {
+  "name": "bush_simple_01_b",
+  "family": "simple",
+  "tris": {
+   "LOD0": 1785,
+   "LOD1": 893,
+   "LOD2": 322,
+   "LOD3": 71
+  },
+  "kb": 231
+ },
+ {
+  "name": "bush_simple_01_c",
+  "family": "simple",
+  "tris": {
+   "LOD0": 2452,
+   "LOD1": 1226,
+   "LOD2": 540,
+   "LOD3": 50
+  },
+  "kb": 321
+ },
+ {
+  "name": "bush_simple_01_d",
+  "family": "simple",
+  "tris": {
+   "LOD0": 2750,
+   "LOD1": 1375,
+   "LOD2": 815,
+   "LOD3": 109
+  },
+  "kb": 378
+ },
+ {
+  "name": "bush_simple_02_a",
+  "family": "simple",
+  "tris": {
+   "LOD0": 8851,
+   "LOD1": 6195,
+   "LOD2": 2655,
+   "LOD3": 610,
+   "LOD4": 239
+  },
+  "kb": 1288
+ },
+ {
+  "name": "bush_simple_02_b",
+  "family": "simple",
+  "tris": {
+   "LOD0": 17618,
+   "LOD1": 12333,
+   "LOD2": 8806,
+   "LOD3": 1260,
+   "LOD4": 304
+  },
+  "kb": 2742
+ },
+ {
+  "name": "bush_simple_02_c",
+  "family": "simple",
+  "tris": {
+   "LOD0": 8948,
+   "LOD1": 6263,
+   "LOD2": 2684,
+   "LOD3": 879,
+   "LOD4": 252
+  },
+  "kb": 1330
+ },
+ {
+  "name": "bush_simple_02_d",
+  "family": "simple",
+  "tris": {
+   "LOD0": 18310,
+   "LOD1": 12817,
+   "LOD2": 7322,
+   "LOD3": 798,
+   "LOD4": 365
+  },
+  "kb": 2748
+ },
+ {
+  "name": "tree_simple_01_a",
+  "family": "simple",
+  "tris": {
+   "LOD0": 1445,
+   "LOD1": 864,
+   "LOD2": 360,
+   "LOD3": 77
+  },
+  "kb": 164
+ },
+ {
+  "name": "tree_simple_01_b",
+  "family": "simple",
+  "tris": {
+   "LOD0": 1691,
+   "LOD1": 1011,
+   "LOD2": 421,
+   "LOD3": 41
+  },
+  "kb": 184
+ },
+ {
+  "name": "tree_simple_02_a",
+  "family": "simple",
+  "tris": {
+   "LOD0": 3621,
+   "LOD1": 2167,
+   "LOD2": 367,
+   "LOD3": 95
+  },
+  "kb": 325
+ },
+ {
+  "name": "tree_simple_02_b",
+  "family": "simple",
+  "tris": {
+   "LOD0": 5192,
+   "LOD2": 2230,
+   "LOD1": 4026,
+   "LOD3": 1048
+  },
+  "kb": 707
+ },
+ {
+  "name": "tree_simple_02_c",
+  "family": "simple",
+  "tris": {
+   "LOD0": 6482,
+   "LOD1": 3873,
+   "LOD2": 1937,
+   "LOD3": 410,
+   "LOD4": 157
+  },
+  "kb": 719
+ },
+ {
+  "name": "tree_simple_03_a",
+  "family": "simple",
+  "tris": {
+   "LOD0": 6513,
+   "LOD1": 3900,
+   "LOD2": 1623,
+   "LOD3": 312,
+   "LOD4": 151
+  },
+  "kb": 698
+ },
+ {
+  "name": "tree_simple_03_b",
+  "family": "simple",
+  "tris": {
+   "LOD0": 7910,
+   "LOD1": 4727,
+   "LOD2": 2363,
+   "LOD3": 379,
+   "LOD4": 158
+  },
+  "kb": 864
+ },
+ {
+  "name": "tree_simple_03_c",
+  "family": "simple",
+  "tris": {
+   "LOD0": 18796,
+   "LOD1": 11270,
+   "LOD2": 5635,
+   "LOD3": 817,
+   "LOD4": 376
+  },
+  "kb": 1997
+ },
+ {
+  "name": "tree_simple_04_a",
+  "family": "simple",
+  "tris": {
+   "LOD0": 23428,
+   "LOD1": 15218,
+   "LOD2": 5853,
+   "LOD3": 1196,
+   "LOD4": 461
+  },
+  "kb": 2441
+ },
+ {
+  "name": "tree_willow_01_a",
+  "family": "willow",
+  "tris": {
+   "LOD0": 1928,
+   "LOD1": 1348,
+   "LOD2": 771,
+   "LOD3": 193,
+   "LOD4": 39
+  },
+  "kb": 232
+ },
+ {
+  "name": "tree_willow_02_a",
+  "family": "willow",
+  "tris": {
+   "LOD0": 3176,
+   "LOD1": 2222,
+   "LOD2": 953,
+   "LOD3": 318,
+   "LOD4": 90
+  },
+  "kb": 356
+ },
+ {
+  "name": "tree_willow_02_b",
+  "family": "willow",
+  "tris": {
+   "LOD0": 4372,
+   "LOD1": 2621,
+   "LOD2": 1310,
+   "LOD3": 306,
+   "LOD4": 132
+  },
+  "kb": 460
+ },
+ {
+  "name": "tree_willow_02_c",
+  "family": "willow",
+  "tris": {
+   "LOD0": 6575,
+   "LOD1": 4598,
+   "LOD2": 1971,
+   "LOD3": 552,
+   "LOD4": 159
+  },
+  "kb": 725
+ },
+ {
+  "name": "tree_willow_02_d",
+  "family": "willow",
+  "tris": {
+   "LOD0": 7630,
+   "LOD1": 5335,
+   "LOD2": 2668,
+   "LOD3": 599,
+   "LOD4": 213
+  },
+  "kb": 853
+ },
+ {
+  "name": "tree_willow_03_a",
+  "family": "willow",
+  "tris": {
+   "LOD0": 9565,
+   "LOD1": 6682,
+   "LOD2": 2863,
+   "LOD3": 763,
+   "LOD4": 179
+  },
+  "kb": 1025
+ },
+ {
+  "name": "tree_willow_03_b",
+  "family": "willow",
+  "tris": {
+   "LOD0": 10263,
+   "LOD1": 6665,
+   "LOD2": 3589,
+   "LOD3": 922,
+   "LOD4": 285
+  },
+  "kb": 1158
+ },
+ {
+  "name": "tree_willow_04_a",
+  "family": "willow",
+  "tris": {
+   "LOD0": 17280,
+   "LOD1": 12091,
+   "LOD2": 6045,
+   "LOD3": 996,
+   "LOD4": 305
+  },
+  "kb": 1931
+ },
+ {
+  "name": "tree_willow_04_b",
+  "family": "willow",
+  "tris": {
+   "LOD0": 18697,
+   "LOD1": 13087,
+   "LOD2": 6543,
+   "LOD3": 1122,
+   "LOD4": 374
+  },
+  "kb": 2110
+ }
+]

@@ -1,0 +1,282 @@
+[
+ {
+  "name": "a_frame",
+  "tris_close": 434,
+  "tris_far": 151
+ },
+ {
+  "name": "anchor",
+  "tris_close": 600,
+  "tris_far": 210
+ },
+ {
+  "name": "bamboo_spout",
+  "tris_close": 2238,
+  "tris_far": 783
+ },
+ {
+  "name": "banner_line",
+  "tris_close": 438,
+  "tris_far": 153
+ },
+ {
+  "name": "barrel_big",
+  "tris_close": 376,
+  "tris_far": 130
+ },
+ {
+  "name": "barrel_small",
+  "tris_close": 376,
+  "tris_far": 130
+ },
+ {
+  "name": "bench",
+  "tris_close": 278,
+  "tris_far": 97
+ },
+ {
+  "name": "bonsai_blue_pot",
+  "tris_close": 753,
+  "tris_far": 263
+ },
+ {
+  "name": "bonsai_red_pot",
+  "tris_close": 1265,
+  "tris_far": 442
+ },
+ {
+  "name": "bottle_basket",
+  "tris_close": 386,
+  "tris_far": 134
+ },
+ {
+  "name": "cart_wheel",
+  "tris_close": 334,
+  "tris_far": 116
+ },
+ {
+  "name": "chair",
+  "tris_close": 196,
+  "tris_far": 68
+ },
+ {
+  "name": "crate",
+  "tris_close": 166,
+  "tris_far": 60
+ },
+ {
+  "name": "crates_stack",
+  "tris_close": 258,
+  "tris_far": 90
+ },
+ {
+  "name": "fence_bamboo",
+  "tris_close": 679,
+  "tris_far": 237
+ },
+ {
+  "name": "fence_picket",
+  "tris_close": 725,
+  "tris_far": 253
+ },
+ {
+  "name": "fish_crate",
+  "tris_close": 336,
+  "tris_far": 116
+ },
+ {
+  "name": "flower_box",
+  "tris_close": 1241,
+  "tris_far": 434
+ },
+ {
+  "name": "garden_gate",
+  "tris_close": 478,
+  "tris_far": 167
+ },
+ {
+  "name": "glass_float",
+  "tris_close": 2104,
+  "tris_far": 736
+ },
+ {
+  "name": "hand_cart",
+  "tris_close": 2366,
+  "tris_far": 828
+ },
+ {
+  "name": "hanging_lantern",
+  "tris_close": 196,
+  "tris_far": 68
+ },
+ {
+  "name": "herb_planter",
+  "tris_close": 754,
+  "tris_far": 263
+ },
+ {
+  "name": "heron_stone",
+  "tris_close": 588,
+  "tris_far": 205
+ },
+ {
+  "name": "lantern_sign_post",
+  "tris_close": 1014,
+  "tris_far": 354
+ },
+ {
+  "name": "laundry_line",
+  "tris_close": 636,
+  "tris_far": 222
+ },
+ {
+  "name": "lobster_trap",
+  "tris_close": 1018,
+  "tris_far": 356
+ },
+ {
+  "name": "net_floats",
+  "tris_close": 2138,
+  "tris_far": 748
+ },
+ {
+  "name": "pink_flower_pot",
+  "tris_close": 1188,
+  "tris_far": 415
+ },
+ {
+  "name": "planter_flowers",
+  "tris_close": 518,
+  "tris_far": 181
+ },
+ {
+  "name": "planter_greens",
+  "tris_close": 2840,
+  "tris_far": 994
+ },
+ {
+  "name": "pot_plant_green",
+  "tris_close": 622,
+  "tris_far": 217
+ },
+ {
+  "name": "pot_plant_green_b",
+  "tris_close": 609,
+  "tris_far": 213
+ },
+ {
+  "name": "pot_plant_red",
+  "tris_close": 1262,
+  "tris_far": 440
+ },
+ {
+  "name": "rope_bollard",
+  "tris_close": 418,
+  "tris_far": 146
+ },
+ {
+  "name": "rope_coil",
+  "tris_close": 1129,
+  "tris_far": 395
+ },
+ {
+  "name": "rope_post_short",
+  "tris_close": 563,
+  "tris_far": 197
+ },
+ {
+  "name": "rope_post_tall",
+  "tris_close": 495,
+  "tris_far": 172
+ },
+ {
+  "name": "rowboat",
+  "tris_close": 1021,
+  "tris_far": 357
+ },
+ {
+  "name": "sacks",
+  "tris_close": 1172,
+  "tris_far": 410
+ },
+ {
+  "name": "small_bollard",
+  "tris_close": 358,
+  "tris_far": 125
+ },
+ {
+  "name": "stall_fish",
+  "tris_close": 1814,
+  "tris_far": 634
+ },
+ {
+  "name": "stall_noren",
+  "tris_close": 2316,
+  "tris_far": 810
+ },
+ {
+  "name": "stone_lantern",
+  "tris_close": 218,
+  "tris_far": 75
+ },
+ {
+  "name": "stone_planter",
+  "tris_close": 919,
+  "tris_far": 321
+ },
+ {
+  "name": "stone_wall",
+  "tris_close": 458,
+  "tris_far": 160
+ },
+ {
+  "name": "stool",
+  "tris_close": 62,
+  "tris_far": 60
+ },
+ {
+  "name": "straw_bales",
+  "tris_close": 540,
+  "tris_far": 188
+ },
+ {
+  "name": "stump",
+  "tris_close": 173,
+  "tris_far": 60
+ },
+ {
+  "name": "table",
+  "tris_close": 96,
+  "tris_far": 60
+ },
+ {
+  "name": "table_cloth",
+  "tris_close": 92,
+  "tris_far": 60
+ },
+ {
+  "name": "vase_blue",
+  "tris_close": 196,
+  "tris_far": 68
+ },
+ {
+  "name": "vase_brown",
+  "tris_close": 176,
+  "tris_far": 61
+ },
+ {
+  "name": "vase_white",
+  "tris_close": 196,
+  "tris_far": 68
+ },
+ {
+  "name": "watering_can",
+  "tris_close": 438,
+  "tris_far": 153
+ },
+ {
+  "name": "well",
+  "tris_close": 2085,
+  "tris_far": 729
+ }
+]

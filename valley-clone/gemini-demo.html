@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Animation Fix Preview — Three.js r187</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161920;
+    --border: #2c3240;
+    --text: #f0f2f5;
+    --muted: #9aa4b2;
+    --accent: #3b82f6;
+    --accent-text: #ffffff;
+    --good: #22c55e;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top toolbar */
+  #topbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+  }
+
+  /* Viewport */
+  #viewport {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    background: #14171f;
+  }
+  #viewport canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  #empty-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px;
+    text-align: center;
+    pointer-events: none;
+  }
+  #empty-state p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 380px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  /* Bottom controls */
+  #bottombar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    z-index: 10;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn, select {
+    min-height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #1f2430;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:active { background: #2a3142; }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  .btn.active {
+    background: #1e3a5f;
+    border-color: var(--accent);
+    color: #dbeafe;
+  }
+  .btn:disabled, select:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  select {
+    padding-right: 26px;
+    max-width: 220px;
+  }
+
+  #slider-wrap {
+    flex: 1 1 180px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+  }
+  #time-slider {
+    flex: 1 1 auto;
+    height: 36px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  #time-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 92px;
+    text-align: right;
+  }
+
+  #metrics {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 2px;
+  }
+  #metrics span b { color: var(--text); font-weight: 600; }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #12151c;
+  }
+  #file-input { display: none; }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="topbar">
+  <button id="btn-load" class="btn primary">Load .glb</button>
+  <input id="file-input" type="file" accept=".glb,.gltf" />
+  <select id="clip-select" disabled><option>No model loaded</option></select>
+  <button id="btn-mode" class="btn active" disabled>After (Fixed)</button>
+  <button id="btn-reset-cam" class="btn" disabled>Reset Cam</button>
+  <span id="model-tag" class="tag">No file</span>
+</div>
+
+<div id="viewport">
+  <div id="empty-state">
+    <p>Tap <strong>Load .glb</strong> to open <code>giraffe_motions.glb</code> or <code>rhino_rebuilt.glb</code> from your device.</p>
+    <p>Drag to orbit, pinch/scroll to zoom. Rebuilt clips are computed in JavaScript on the real skeleton.</p>
+  </div>
+</div>
+
+<div id="bottombar">
+  <div class="row">
+    <button id="btn-play" class="btn" disabled>Pause</button>
+    <button id="btn-slow" class="btn" disabled>1.0x</button>
+    <div id="slider-wrap">
+      <input id="time-slider" type="range" min="0" max="1" step="0.001" value="0" disabled />
+      <div id="time-label">0.00 / 0.00 s</div>
+    </div>
+  </div>
+  <div id="metrics">
+    <span>Status: <b id="m-status">Waiting for .glb</b></span>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ---------- DOM ----------
+const viewport = document.getElementById('viewport');
+const emptyState = document.getElementById('empty-state');
+const btnLoad = document.getElementById('btn-load');
+const fileInput = document.getElementById('file-input');
+const clipSelect = document.getElementById('clip-select');
+const btnMode = document.getElementById('btn-mode');
+const btnResetCam = document.getElementById('btn-reset-cam');
+const btnPlay = document.getElementById('btn-play');
+const btnSlow = document.getElementById('btn-slow');
+const timeSlider = document.getElementById('time-slider');
+const timeLabel = document.getElementById('time-label');
+const modelTag = document.getElementById('model-tag');
+const metricsEl = document.getElementById('metrics');
+
+// ---------- THREE SCENE ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+viewport.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x161a22);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 500);
+camera.position.set(4, 2.5, 5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0xdbeafe, 0x2b2d38, 1.15));
+const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.8);
+dirLight.position.set(6, 12, 8);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.camera.near = 0.5;
+dirLight.shadow.camera.far = 40;
+dirLight.shadow.camera.left = -8;
+dirLight.shadow.camera.right = 8;
+dirLight.shadow.camera.top = 8;
+dirLight.shadow.camera.bottom = -8;
+dirLight.shadow.bias = -0.0005;
+scene.add(dirLight);
+
+const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+fillLight.position.set(-6, 5, -6);
+scene.add(fillLight);
+
+// Ground plane + metric grid
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x1e232e, roughness: 0.92, metalness: 0.0 });
+const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), groundMat);
+groundMesh.rotation.x = -Math.PI / 2;
+groundMesh.receiveShadow = true;
+scene.add(groundMesh);
+
+const gridHelper = new THREE.GridHelper(20, 40, 0x3b4459, 0x252b38);
+gridHelper.position.y = 0.002;
+scene.add(gridHelper);
+
+// Foot contact rings
+const footRingsGroup = new THREE.Group();
+scene.add(footRingsGroup);
+const footRings = [];
+function setupFootRings(count, radius) {
+  while (footRingsGroup.children.length) footRingsGroup.remove(footRingsGroup.children[0]);
+  footRings.length = 0;
+  for (let i = 0; i < count; i++) {
+    const geo = new THREE.RingGeometry(radius * 0.65, radius, 24);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = 0.004;
+    footRingsGroup.add(mesh);
+    footRings.push(mesh);
+  }
+}
+
+// ---------- APP STATE ----------
+let modelWrapper = null;
+let loadedRoot = null;
+let mixer = null;
+let activeAction = null;
+let modelType = null; // 'giraffe' | 'rhino' | 'unknown'
+let originalClips = new Map();
+let fixedClips = new Map();
+let clipStats = new Map();
+let trackedFeet = [];
+let showAfter = true;
+let isPlaying = true;
+let speedIdx = 0;
+const speeds = [1.0, 0.5, 0.25];
+let currentClipName = '';
+let isScrubbing = false;
+let defaultCamPos = new THREE.Vector3(4, 2.5, 5);
+let defaultCamTarget = new THREE.Vector3(0, 1.2, 0);
+let objectUrl = null;
+
+// Sequence playback for giraffe
+let sequenceMode = false;
+let sequenceQueue = [];
+let sequenceTotalDur = 0;
+let sequenceTime = 0;
+
+// ---------- MATH & IK UTILITIES ----------
+const UP = new THREE.Vector3(0, 1, 0);
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function smoothstep(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+function smootherstep(t) { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); }
+
+function getWorldPos(obj, out = new THREE.Vector3()) {
+  obj.updateMatrixWorld(true);
+  return obj.getWorldPosition(out);
+}
+function getWorldQuat(obj, out = new THREE.Quaternion()) {
+  obj.updateMatrixWorld(true);
+  return obj.getWorldQuaternion(out);
+}
+
+/**
+ * Axis-agnostic analytical 2-bone IK in world space.
+ * Places joint C at targetWorld while bending joint B toward poleWorld.
+ */
+function solveTwoBoneIK(boneA, boneB, boneC, targetWorld, poleWorld, maxReachRatio = 0.999) {
+  boneA.updateMatrixWorld(true);
+  const pA = boneA.getWorldPosition(new THREE.Vector3());
+  const pB = boneB.getWorldPosition(new THREE.Vector3());
+  const pC = boneC.getWorldPosition(new THREE.Vector3());
+
+  const L1 = pA.distanceTo(pB);
+  const L2 = pB.distanceTo(pC);
+  if (L1 < 1e-6 || L2 < 1e-6) return;
+
+  const toTarget = new THREE.Vector3().subVectors(targetWorld, pA);
+  const minD = Math.abs(L1 - L2) + 1e-4;
+  const maxD = (L1 + L2) * maxReachRatio;
+  const d = clamp(toTarget.length(), minD, maxD);
+  const dir = toTarget.length() > 1e-6 ? toTarget.clone().normalize() : new THREE.Vector3(0, -1, 0);
+
+  const cosAlpha = clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
+  const sinAlpha = Math.sqrt(Math.max(0, 1 - cosAlpha * cosAlpha));
+
+  // Orthogonalize pole direction against dir
+  const bendDir = poleWorld.clone().addScaledVector(dir, -poleWorld.dot(dir));
+  if (bendDir.lengthSq() < 1e-8) {
+    bendDir.set(0, 0, 1).addScaledVector(dir, -dir.z);
+    if (bendDir.lengthSq() < 1e-8) bendDir.set(1, 0, 0);
+  }
+  bendDir.normalize();
+
+  const pBTarget = pA.clone()
+    .addScaledVector(dir, L1 * cosAlpha)
+    .addScaledVector(bendDir, L1 * sinAlpha);
+
+  // Rotate boneA so (pB - pA) aligns with (pBTarget - pA)
+  const curAB = new THREE.Vector3().subVectors(pB, pA).normalize();
+  const desAB = new THREE.Vector3().subVectors(pBTarget, pA).normalize();
+  const deltaA = new THREE.Quaternion().setFromUnitVectors(curAB, desAB);
+  const worldQA = boneA.getWorldQuaternion(new THREE.Quaternion());
+  const parentQA = boneA.parent ? boneA.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+  boneA.quaternion.copy(parentQA).invert().multiply(deltaA).multiply(worldQA).normalize();
+  boneA.updateMatrixWorld(true);
+
+  // Rotate boneB so (pC - pB) aligns with (targetWorld - pB)
+  const pBNew = boneB.getWorldPosition(new THREE.Vector3());
+  const pCNew = boneC.getWorldPosition(new THREE.Vector3());
+  const curBC = new THREE.Vector3().subVectors(pCNew, pBNew).normalize();
+  const desBC = new THREE.Vector3().subVectors(targetWorld, pBNew);
+  if (desBC.lengthSq() > 1e-8) {
+    desBC.normalize();
+    const deltaB = new THREE.Quaternion().setFromUnitVectors(curBC, desBC);
+    const worldQB = boneB.getWorldQuaternion(new THREE.Quaternion());
+    const parentQB = boneB.parent ? boneB.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+    boneB.quaternion.copy(parentQB).invert().multiply(deltaB).multiply(worldQB).normalize();
+    boneB.updateMatrixWorld(true);
+  }
+}
+
+/**
+ * Compute natural anatomical bend direction (pole) of a 3-bone chain in its current standing pose.
+ */
+function computeRestPole(boneA, boneB, boneC, fallbackDir) {
+  boneA.updateMatrixWorld(true);
+  const pA = boneA.getWorldPosition(new THREE.Vector3());
+  const pB = boneB.getWorldPosition(new THREE.Vector3());
+  const pC = boneC.getWorldPosition(new THREE.Vector3());
+  const ac = new THREE.Vector3().subVectors(pC, pA).normalize();
+  const ab = new THREE.Vector3().subVectors(pB, pA);
+  const pole = ab.addScaledVector(ac, -ab.dot(ac));
+  if (pole.length() < 1e-3) return fallbackDir.clone().normalize();
+  return pole.normalize();
+}
+
+/**
+ * Aim boneA by a fraction (weight 0..1) so its child boneB moves closer to targetWorld.
+ */
+function aimBonePartial(boneA, boneB, targetWorld, weight) {
+  boneA.updateMatrixWorld(true);
+  const pA = boneA.getWorldPosition(new THREE.Vector3());
+  const pB = boneB.getWorldPosition(new THREE.Vector3());
+  const curDir = new THREE.Vector3().subVectors(pB, pA).normalize();
+  const desDir = new THREE.Vector3().subVectors(targetWorld, pA).normalize();
+  const fullQ = new THREE.Quaternion().setFromUnitVectors(curDir, desDir);
+  const partQ = new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), fullQ, weight);
+  const worldQ = boneA.getWorldQuaternion(new THREE.Quaternion());
+  const parentQ = boneA.parent ? boneA.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+  boneA.quaternion.copy(parentQ).invert().multiply(partQ).multiply(worldQ).normalize();
+  boneA.updateMatrixWorld(true);
+}
+
+/**
+ * Apply a world-space delta rotation to a bone around a world axis.
+ */
+function rotateBoneWorld(bone, axisWorld, angleRad) {
+  if (Math.abs(angleRad) < 1e-6) return;
+  bone.updateMatrixWorld(true);
+  const delta = new THREE.Quaternion().setFromAxisAngle(axisWorld, angleRad);
+  const worldQ = bone.getWorldQuaternion(new THREE.Quaternion());
+  const parentQ = bone.parent ? bone.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+  bone.quaternion.copy(parentQ).invert().multiply(delta).multiply(worldQ).normalize();
+  bone.updateMatrixWorld(true);
+}
+
+/**
+ * Translate a bone by a world-space delta vector.
+ */
+function translateBoneWorld(bone, deltaWorld) {
+  if (deltaWorld.lengthSq() < 1e-12) return;
+  bone.updateMatrixWorld(true);
+  const parent = bone.parent;
+  if (!parent) {
+    bone.position.add(deltaWorld);
+    bone.updateMatrixWorld(true);
+    return;
+  }
+  const p0 = bone.getWorldPosition(new THREE.Vector3());
+  const p1 = p0.clone().add(deltaWorld);
+  const invParent = parent.matrixWorld.clone().invert();
+  const l0 = p0.applyMatrix4(invParent);
+  const l1 = p1.applyMatrix4(invParent);
+  bone.position.add(l1.sub(l0));
+  bone.updateMatrixWorld(true);
+}
+
+/**
+ * Set a bone's world quaternion directly.
+ */
+function setBoneWorldQuat(bone, targetWorldQuat) {
+  bone.updateMatrixWorld(true);
+  const parentQ = bone.parent ? bone.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+  bone.quaternion.copy(parentQ).invert().multiply(targetWorldQuat).normalize();
+  bone.updateMatrixWorld(true);
+}
+
+/**
+ * Capture / restore local TRS of a list of nodes.
+ */
+function capturePose(nodes) {
+  const map = new Map();
+  for (const n of nodes) {
+    map.set(n.name, {
+      pos: n.position.clone(),
+      quat: n.quaternion.clone(),
+      scale: n.scale.clone()
+    });
+  }
+  return map;
+}
+function applyPose(nodes, poseMap) {
+  for (const n of nodes) {
+    const p = poseMap.get(n.name);
+    if (!p) continue;
+    n.position.copy(p.pos);
+    n.quaternion.copy(p.quat);
+    n.scale.copy(p.scale);
+  }
+}
+function blendPoses(nodes, poseA, poseB, t) {
+  for (const n of nodes) {
+    const a = poseA.get(n.name);
+    const b = poseB.get(n.name);
+    if (!a || !b) continue;
+    n.position.lerpVectors(a.pos, b.pos, t);
+    n.quaternion.slerpQuaternions(a.quat, b.quat, t);
+    n.scale.lerpVectors(a.scale, b.scale, t);
+  }
+}
+
+/**
+ * Evaluate a clip at a specific time on a temporary mixer and return captured pose.
+ */
+function sampleClipPose(root, clip, timeSec, nodes) {
+  const tmpMixer = new THREE.AnimationMixer(root);
+  const act = tmpMixer.clipAction(clip);
+  act.play();
+  tmpMixer.setTime(timeSec);
+  root.updateMatrixWorld(true);
+  const pose = capturePose(nodes);
+  tmpMixer.stopAllAction();
+  tmpMixer.uncacheRoot(root);
+  return pose;
+}
+
+/**
+ * Build an AnimationClip from sampled frame arrays with quaternion hemisphere continuity.
+ */
+function buildClipFromFrames(name, times, nodeList, framesPos, framesQuat) {
+  const tracks = [];
+  for (const node of nodeList) {
+    const pArr = framesPos.get(node.name);
+    const qArr = framesQuat.get(node.name);
+    if (pArr) {
+      const flatP = new Float32Array(times.length * 3);
+      for (let i = 0; i < times.length; i++) {
+        flatP[i * 3] = pArr[i].x;
+        flatP[i * 3 + 1] = pArr[i].y;
+        flatP[i * 3 + 2] = pArr[i].z;
+      }
+      tracks.push(new THREE.VectorKeyframeTrack(`${node.name}.position`, times, flatP));
+    }
+    if (qArr) {
+      const flatQ = new Float32Array(times.length * 4);
+      let prev = null;
+      for (let i = 0; i < times.length; i++) {
+        const q = qArr[i].clone().normalize();
+        if (prev && prev.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+        flatQ[i * 4] = q.x;
+        flatQ[i * 4 + 1] = q.y;
+        flatQ[i * 4 + 2] = q.z;
+        flatQ[i * 4 + 3] = q.w;
+        prev = q;
+      }
+      tracks.push(new THREE.QuaternionKeyframeTrack(`${node.name}.quaternion`, times, flatQ));
+    }
+  }
+  return new THREE.AnimationClip(name, times[times.length - 1], tracks);
+}
+
+// ============================================================================
+// GIRAFFE REBUILDER (StartDrinking, loopDrinking, EndDrinking)
+// ============================================================================
+function buildGiraffeClips(root, origMap) {
+  const byName = new Map();
+  const allNodes = [];
+  root.traverse(o => { if (o.name) { byName.set(o.name, o); allNodes.push(o); } });
+
+  const b = name => byName.get(THREE.PropertyBinding.sanitizeNodeName(name));
+  const rootMotion = b('RootMotion');
+  const rootJnt = b('Giraffe_ROOTSHJnt_01');
+  const spine = [
+    b('Giraffe_Spine_01SHJnt_02'),
+    b('Giraffe_Spine_02SHJnt_03'),
+    b('Giraffe_Spine_03SHJnt_04'),
+    b('Giraffe_Spine_04SHJnt_05'),
+    b('Giraffe_Spine_TopSHJnt_06')
+  ];
+  const neck = [
+    b('Giraffe_Neck_01SHJnt_016'),
+    b('Giraffe_Neck_02SHJnt_017'),
+    b('Giraffe_Neck_03SHJnt_018'),
+    b('Giraffe_Neck_04SHJnt_019'),
+    b('Giraffe_Neck_05SHJnt_020'),
+    b('Giraffe_Neck_TopSHJnt_021')
+  ];
+  const jaw = b('Giraffe_Head_JawSHJnt_022');
+  const headTop = b('Giraffe_Head_TopSHJnt_023');
+
+  const lfHip = b('Giraffe_l_FrontLeg_HipSHJnt_08');
+  const lfKnee = b('Giraffe_l_FrontLeg_KneeSHJnt_09');
+  const lfAnkle = b('Giraffe_l_FrontLeg_AnkleSHJnt_010');
+  const lfBall = b('Giraffe_l_FrontLeg_BallSHJnt_011');
+
+  const rfHip = b('Giraffe_r_FrontLeg_HipSHJnt_013');
+  const rfKnee = b('Giraffe_r_FrontLeg_KneeSHJnt_014');
+  const rfAnkle = b('Giraffe_r_FrontLeg_AnkleSHJnt_015');
+  const rfBall = b('Giraffe_r_FrontLeg_BallSHJnt_00');
+
+  const lhHip = b('Giraffe_l_HindLeg_HipSHJnt_024');
+  const lhK1 = b('Giraffe_l_HindLeg_Knee1SHJnt_025');
+  const lhK2 = b('Giraffe_l_HindLeg_Knee2SHJnt_026');
+  const lhAnkle = b('Giraffe_l_HindLeg_AnkleSHJnt_027');
+  const lhBall = b('Giraffe_l_HindLeg_BallSHJnt_028');
+
+  const rhHip = b('Giraffe_r_HindLeg_HipSHJnt_029');
+  const rhK1 = b('Giraffe_r_HindLeg_Knee1SHJnt_030');
+  const rhK2 = b('Giraffe_r_HindLeg_Knee2SHJnt_031');
+  const rhAnkle = b('Giraffe_r_HindLeg_AnkleSHJnt_032');
+  const rhBall = b('Giraffe_r_HindLeg_BallSHJnt_033');
+
+  const animNodes = [
+    rootMotion, rootJnt, ...spine, ...neck, jaw, headTop,
+    lfHip, lfKnee, lfAnkle, lfBall,
+    rfHip, rfKnee, rfAnkle, rfBall,
+    lhHip, lhK1, lhK2, lhAnkle, lhBall,
+    rhHip, rhK1, rhK2, rhAnkle, rhBall,
+    b('Giraffe_Tail_01_01SHJnt_034'),
+    b('Giraffe_Tail_01_02SHJnt_035'),
+    b('Giraffe_Tail_01_03SHJnt_036'),
+    b('Giraffe_Tail_01_04SHJnt_037')
+  ].filter(Boolean);
+
+  // Sample exact idle start pose (loopIdle01 t=0) and original drinking pose (loopDrinking t=0)
+  const idleClip = origMap.get('loopIdle01');
+  const origDrinkLoop = origMap.get('loopDrinking');
+  const idlePose = sampleClipPose(root, idleClip, 0, animNodes);
+  const origDrinkPose = sampleClipPose(root, origDrinkLoop, 0, animNodes);
+
+  // Measure idle world geometry
+  applyPose(animNodes, idlePose);
+  root.updateMatrixWorld(true);
+
+  const pRootIdle = getWorldPos(rootJnt);
+  const pChestIdle = getWorldPos(spine[4]);
+  const fwd = new THREE.Vector3().subVectors(pChestIdle, pRootIdle);
+  fwd.y = 0;
+  fwd.normalize();
+  const right = new THREE.Vector3().crossVectors(fwd, UP).normalize();
+
+  const pLF_idle = getWorldPos(lfBall);
+  const pRF_idle = getWorldPos(rfBall);
+  const pLH_idle = getWorldPos(lhBall);
+  const pRH_idle = getWorldPos(rhBall);
+
+  // Ensure `right` points from Left foot to Right foot
+  if (new THREE.Vector3().subVectors(pRF_idle, pLF_idle).dot(right) < 0) right.negate();
+
+  const qLF_ballIdle = getWorldQuat(lfBall);
+  const qRF_ballIdle = getWorldQuat(rfBall);
+  const qLH_ballIdle = getWorldQuat(lhBall);
+  const qRH_ballIdle = getWorldQuat(rhBall);
+
+  // Hoof offsets for hind legs (Ankle -> Ball)
+  const lhFootOffset = new THREE.Vector3().subVectors(pLH_idle, getWorldPos(lhAnkle));
+  const rhFootOffset = new THREE.Vector3().subVectors(pRH_idle, getWorldPos(rhAnkle));
+
+  // Front leg anatomical poles (carpus bends slightly forward/outward; hind knee bends naturally)
+  const poleLF_base = computeRestPole(lfKnee, lfAnkle, lfBall, fwd);
+  const poleRF_base = computeRestPole(rfKnee, rfAnkle, rfBall, fwd);
+  const poleLH = computeRestPole(lhK1, lhK2, lhAnkle, fwd);
+  const poleRH = computeRestPole(rhK1, rhK2, rhAnkle, fwd);
+
+  const frontLegLen = getWorldPos(lfHip).distanceTo(pLF_idle);
+
+  // Splayed drinking foot targets: step out wide + slightly forward, at exact ground height!
+  const splayWidth = frontLegLen * 0.36;
+  const splayFwd = frontLegLen * 0.14;
+  const pLF_splay = pLF_idle.clone()
+    .addScaledVector(right, -splayWidth)
+    .addScaledVector(fwd, splayFwd);
+  pLF_splay.y = pLF_idle.y;
+
+  const pRF_splay = pRF_idle.clone()
+    .addScaledVector(right, splayWidth)
+    .addScaledVector(fwd, splayFwd);
+  pRF_splay.y = pRF_idle.y;
+
+  // Measure how far the original drinking pose lowers the chest
+  applyPose(animNodes, origDrinkPose);
+  root.updateMatrixWorld(true);
+  const pChestOrigDrink = getWorldPos(spine[4]);
+  const chestDropAmt = Math.max(0.14 * frontLegLen, Math.min(0.28 * frontLegLen, pChestIdle.y - pChestOrigDrink.y));
+
+  // Helper to evaluate a full giraffe pose at arbitrary parameters
+  function evaluateGiraffePose(params) {
+    // params: { drinkAmt, neckAmt, swayX, chestDrop, lfPos, rfPos, lfLift, rfLift, swallowPhase }
+    // 1. Start from idlePose, blend upper body/neck/head toward origDrinkPose
+    applyPose(animNodes, idlePose);
+
+    // Blend spine/neck/head/jaw/tail toward drinking pose
+    const spineBlend = params.drinkAmt;
+    for (const n of spine) {
+      const a = idlePose.get(n.name), d = origDrinkPose.get(n.name);
+      n.position.lerpVectors(a.pos, d.pos, spineBlend);
+      n.quaternion.slerpQuaternions(a.quat, d.quat, spineBlend);
+    }
+    const neckBlend = params.neckAmt;
+    for (const n of [...neck, jaw, headTop]) {
+      const a = idlePose.get(n.name), d = origDrinkPose.get(n.name);
+      n.position.lerpVectors(a.pos, d.pos, neckBlend);
+      n.quaternion.slerpQuaternions(a.quat, d.quat, neckBlend);
+    }
+
+    // Slight breathing & swallow motion in loopDrinking
+    if (params.swallowPhase !== null) {
+      const u = params.swallowPhase; // 0..1
+      const breath = Math.sin(u * Math.PI * 2);
+      // Subtle jaw sip (0..0.35) + throat/neck swallow wave (0.35..0.95)
+      const sip = Math.sin(clamp(u / 0.35, 0, 1) * Math.PI);
+      rotateBoneWorld(jaw, right, sip * 0.08);
+      rotateBoneWorld(headTop, right, -sip * 0.03 + breath * 0.015);
+      // Traveling swallow wave up neck (Top -> 05 -> 04 -> 03 -> 02 -> 01)
+      for (let i = 0; i < neck.length; i++) {
+        const segIdx = neck.length - 1 - i; // top first
+        const center = 0.32 + i * 0.10;
+        const dist = Math.abs(u - center);
+        const wave = dist < 0.16 ? Math.cos((dist / 0.16) * Math.PI * 0.5) : 0;
+        rotateBoneWorld(neck[segIdx], right, wave * 0.032);
+      }
+    }
+
+    // 2. Shift body weight laterally (swayX) & drop chest (chestDrop)
+    root.updateMatrixWorld(true);
+    const bodyDelta = new THREE.Vector3()
+      .addScaledVector(right, params.swayX)
+      .addScaledVector(UP, -params.chestDrop);
+    translateBoneWorld(rootJnt, bodyDelta);
+
+    // Subtle body roll toward stance leg during weight shift
+    rotateBoneWorld(rootJnt, fwd, -params.swayX * 0.18);
+    // Slight forward pitch of front spine when chest lowers
+    rotateBoneWorld(spine[0], right, params.chestDrop * 0.16);
+    root.updateMatrixWorld(true);
+
+    // 3. Front leg IK:
+    // Gently abduct/aim HipSHJnt toward the foot target so elbow (KneeSHJnt) tracks above the splayed leg
+    // and carpus (AnkleSHJnt) bends naturally by ~10-20 deg.
+    const solveFront = (hip, knee, ankle, ball, targetPos, liftAmt, sideSign, basePole, qBallIdle) => {
+      // Aim hip partially toward target so elbow tracks cleanly above foot
+      aimBonePartial(hip, knee, targetPos, 0.52);
+      // Add slight outward splay pole so knee bends forward + slightly outward
+      const pole = basePole.clone()
+        .addScaledVector(fwd, 0.75)
+        .addScaledVector(right, sideSign * 0.25)
+        .normalize();
+      // Keep slight natural bend (never lock straight: maxReachRatio = 0.985 gives ~14-18 deg knee flex!)
+      const reachRatio = liftAmt > 0.01 ? 0.95 : 0.986;
+      solveTwoBoneIK(knee, ankle, ball, targetPos, pole, reachRatio);
+      // Keep hoof level when planted, slight toe-drop when lifted
+      const hoofQ = qBallIdle.clone();
+      if (liftAmt > 0.001) {
+        const toeDrop = new THREE.Quaternion().setFromAxisAngle(right, liftAmt * 0.35);
+        hoofQ.premultiply(toeDrop);
+      }
+      setBoneWorldQuat(ball, hoofQ);
+    };
+
+    solveFront(lfHip, lfKnee, lfAnkle, lfBall, params.lfPos, params.lfLift, -1, poleLF_base, qLF_ballIdle);
+    solveFront(rfHip, rfKnee, rfAnkle, rfBall, params.rfPos, params.rfLift, +1, poleRF_base, qRF_ballIdle);
+
+    // 4. Hind legs IK: keep both hind hooves locked to ground
+    const solveHind = (k1, k2, ankle, ball, groundBallPos, footOffset, pole, qBallIdle) => {
+      const ankleTarget = groundBallPos.clone().sub(footOffset);
+      solveTwoBoneIK(k1, k2, ankle, ankleTarget, pole, 0.992);
+      setBoneWorldQuat(ball, qBallIdle);
+    };
+    solveHind(lhK1, lhK2, lhAnkle, lhBall, pLH_idle, lhFootOffset, poleLH, qLH_ballIdle);
+    solveHind(rhK1, rhK2, rhAnkle, rhBall, pRH_idle, rhFootOffset, poleRH, qRH_ballIdle);
+  }
+
+  // Helper to bake a clip over N frames and compute stats
+  function bakeGiraffeClip(clipName, duration, fps, evalFn) {
+    const steps = Math.round(duration * fps);
+    const times = new Float32Array(steps + 1);
+    const framesPos = new Map();
+    const framesQuat = new Map();
+    for (const n of animNodes) {
+      framesPos.set(n.name, []);
+      framesQuat.set(n.name, []);
+    }
+
+    let minY = Infinity;
+    let maxDrift = 0;
+    const prevPlanted = [null, null, null, null];
+    const footNodes = [lfBall, rfBall, lhBall, rhBall];
+
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * duration;
+      times[i] = t;
+      const u = i / steps;
+      const info = evalFn(u);
+      root.updateMatrixWorld(true);
+
+      for (const n of animNodes) {
+        framesPos.get(n.name).push(n.position.clone());
+        framesQuat.get(n.name).push(n.quaternion.clone());
+      }
+
+      // Check foot heights & planted drift
+      for (let f = 0; f < 4; f++) {
+        const wp = getWorldPos(footNodes[f]);
+        if (wp.y < minY) minY = wp.y;
+        const planted = info.planted[f];
+        if (planted) {
+          if (prevPlanted[f]) {
+            const d = Math.hypot(wp.x - prevPlanted[f].x, wp.z - prevPlanted[f].z);
+            if (d > maxDrift) maxDrift = d;
+          }
+          prevPlanted[f] = wp.clone();
+        } else {
+          prevPlanted[f] = null;
+        }
+      }
+    }
+
+    const clip = buildClipFromFrames(clipName, times, animNodes, framesPos, framesQuat);
+    return { clip, minY, maxDrift };
+  }
+
+  const liftH = frontLegLen * 0.17;
+  const swayMag = frontLegLen * 0.085;
+
+  // --- StartDrinking (2.40 s) ---
+  const startRes = bakeGiraffeClip('StartDrinking', 2.4, 30, (u) => {
+    if (u === 0) {
+      applyPose(animNodes, idlePose);
+      return { planted: [true, true, true, true] };
+    }
+    // Phase 1 (0.00-0.12): shift weight left
+    // Phase 2 (0.12-0.40): right front hoof lifts & steps out wide
+    // Phase 3 (0.40-0.52): shift weight right
+    // Phase 4 (0.52-0.78): left front hoof lifts & steps out wide
+    // Phase 5 (0.55-1.00): chest & neck lower smoothly into drinking pose
+    const rfStep = smootherstep((u - 0.12) / 0.28);
+    const rfLift = Math.sin(clamp((u - 0.12) / 0.28, 0, 1) * Math.PI);
+    const lfStep = smootherstep((u - 0.52) / 0.26);
+    const lfLift = Math.sin(clamp((u - 0.52) / 0.26, 0, 1) * Math.PI);
+
+    const swayLeft = Math.sin(clamp(u / 0.44, 0, 1) * Math.PI);
+    const swayRight = Math.sin(clamp((u - 0.42) / 0.42, 0, 1) * Math.PI);
+    const swayX = (-swayLeft + swayRight) * swayMag;
+
+    const drinkAmt = smootherstep((u - 0.48) / 0.52);
+    const neckAmt = smootherstep((u - 0.38) / 0.62);
+    const chestDrop = chestDropAmt * smootherstep((u - 0.50) / 0.50);
+
+    const rfPos = new THREE.Vector3().lerpVectors(pRF_idle, pRF_splay, rfStep);
+    rfPos.y = pRF_idle.y + rfLift * liftH;
+
+    const lfPos = new THREE.Vector3().lerpVectors(pLF_idle, pLF_splay, lfStep);
+    lfPos.y = pLF_idle.y + lfLift * liftH;
+
+    evaluateGiraffePose({
+      drinkAmt, neckAmt, swayX, chestDrop,
+      lfPos, rfPos, lfLift, rfLift,
+      swallowPhase: null
+    });
+
+    return { planted: [lfLift < 0.01, rfLift < 0.01, true, true] };
+  });
+
+  // --- loopDrinking (1.60 s, seamless) ---
+  const loopRes = bakeGiraffeClip('loopDrinking', 1.6, 30, (u) => {
+    const breath = Math.sin(u * Math.PI * 2);
+    const chestDrop = chestDropAmt + breath * (frontLegLen * 0.012);
+    evaluateGiraffePose({
+      drinkAmt: 1.0,
+      neckAmt: 1.0,
+      swayX: Math.sin(u * Math.PI * 2) * (frontLegLen * 0.008),
+      chestDrop,
+      lfPos: pLF_splay,
+      rfPos: pRF_splay,
+      lfLift: 0,
+      rfLift: 0,
+      swallowPhase: u
+    });
+    return { planted: [true, true, true, true] };
+  });
+
+  // --- EndDrinking (2.40 s, exact reverse back to loopIdle01(0)) ---
+  const endRes = bakeGiraffeClip('EndDrinking', 2.4, 30, (u) => {
+    if (u === 1) {
+      applyPose(animNodes, idlePose);
+      return { planted: [true, true, true, true] };
+    }
+    const r = 1 - u; // mirror timeline
+    const rfStep = smootherstep((r - 0.12) / 0.28);
+    const rfLift = Math.sin(clamp((r - 0.12) / 0.28, 0, 1) * Math.PI);
+    const lfStep = smootherstep((r - 0.52) / 0.26);
+    const lfLift = Math.sin(clamp((r - 0.52) / 0.26, 0, 1) * Math.PI);
+
+    const swayLeft = Math.sin(clamp(r / 0.44, 0, 1) * Math.PI);
+    const swayRight = Math.sin(clamp((r - 0.42) / 0.42, 0, 1) * Math.PI);
+    const swayX = (-swayLeft + swayRight) * swayMag;
+
+    const drinkAmt = smootherstep((r - 0.48) / 0.52);
+    const neckAmt = smootherstep((r - 0.38) / 0.62);
+    const chestDrop = chestDropAmt * smootherstep((r - 0.50) / 0.50);
+
+    const rfPos = new THREE.Vector3().lerpVectors(pRF_idle, pRF_splay, rfStep);
+    rfPos.y = pRF_idle.y + rfLift * liftH;
+
+    const lfPos = new THREE.Vector3().lerpVectors(pLF_idle, pLF_splay, lfStep);
+    lfPos.y = pLF_idle.y + lfLift * liftH;
+
+    evaluateGiraffePose({
+      drinkAmt, neckAmt, swayX, chestDrop,
+      lfPos, rfPos, lfLift, rfLift,
+      swallowPhase: null
+    });
+
+    return { planted: [lfLift < 0.01, rfLift < 0.01, true, true] };
+  });
+
+  // Restore idle pose
+  applyPose(animNodes, idlePose);
+  root.updateMatrixWorld(true);
+
+  const outFixed = new Map(origMap);
+  outFixed.set('StartDrinking', startRes.clip);
+  outFixed.set('loopDrinking', loopRes.clip);
+  outFixed.set('EndDrinking', endRes.clip);
+
+  const stats = new Map();
+  stats.set('StartDrinking', { minY: startRes.minY, maxDrift: startRes.maxDrift });
+  stats.set('loopDrinking', { minY: loopRes.minY, maxDrift: loopRes.maxDrift });
+  stats.set('EndDrinking', { minY: endRes.minY, maxDrift: endRes.maxDrift });
+
+  return {
+    fixed: outFixed,
+    stats,
+    feet: [lfBall, rfBall, lhBall, rhBall],
+    groundY: Math.min(pLF_idle.y, pRF_idle.y, pLH_idle.y, pRH_idle.y)
+  };
+}
+
+// ============================================================================
+// RHINO REBUILDER (running)
+// ============================================================================
+function buildRhinoClips(root, origMap) {
+  const byName = new Map();
+  root.traverse(o => { if (o.name) byName.set(o.name, o); });
+  const b = name => byName.get(THREE.PropertyBinding.sanitizeNodeName(name));
+
+  const rootJnt = b('Root.4_4_77');
+  const spine = [
+    b('Spine.5_5_57'),
+    b('Spine1.6_6_56'),
+    b('Spine2.7_7_55'),
+    b('Spine3.8_8_54')
+  ];
+  const neck = b('Neck.9_9_33');
+  const head = b('Head.10_10_32');
+  const lEar = b('L_Ear1.30_30_20');
+  const rEar = b('R_Ear1.32_32_22');
+
+  const lfClav = b('L_Clavicle.43_43_42');
+  const lfSh = b('L_Shoulder.44_44_41');
+  const lfEl = b('L_Elbow.45_45_40');
+  const lfWr = b('L_Wrist.46_46_38');
+  const lfHand = b('L_Hand.47_47_37');
+
+  const rfClav = b('R_Clavicle.54_54_53');
+  const rfSh = b('R_Shoulder.55_55_52');
+  const rfEl = b('R_Elbow.56_56_51');
+  const rfWr = b('R_Wrist.57_57_49');
+  const rfHand = b('R_Hand.58_58_48');
+
+  const lhHip = b('L_Hip.63_63_64');
+  const lhKnee = b('L_Knee.64_64_63');
+  const lhAnkle = b('L_Ankle.65_65_62');
+  const lhBall = b('L_Ball.66_66_61');
+
+  const rhHip = b('R_Hip.70_70_71');
+  const rhKnee = b('R_Knee.71_71_70');
+  const rhAnkle = b('R_Ankle.72_72_69');
+  const rhBall = b('R_Ball.73_73_68');
+
+  const tail = [
+    b('Tail.77_77_76'),
+    b('Tail1.78_78_75'),
+    b('Tail2.79_79_74'),
+    b('Tail3.80_80_73'),
+    b('Tail4.81_81_72')
+  ];
+
+  const animNodes = [
+    rootJnt, ...spine, neck, head, lEar, rEar,
+    lfClav, lfSh, lfEl, lfWr, lfHand,
+    rfClav, rfSh, rfEl, rfWr, rfHand,
+    lhHip, lhKnee, lhAnkle, lhBall,
+    rhHip, rhKnee, rhAnkle, rhBall,
+    ...tail
+  ].filter(Boolean);
+
+  // Use neutral standing pose (idle t=0 if present, else rest pose)
+  const standClip = origMap.get('idle') || origMap.get('walking');
+  const standPose = standClip ? sampleClipPose(root, standClip, 0, animNodes) : capturePose(animNodes);
+  applyPose(animNodes, standPose);
+  root.updateMatrixWorld(true);
+
+  const pRoot = getWorldPos(rootJnt);
+  const pChest = getWorldPos(spine[3]);
+  const fwd = new THREE.Vector3().subVectors(pChest, pRoot);
+  fwd.y = 0;
+  fwd.normalize();
+  const right = new THREE.Vector3().crossVectors(fwd, UP).normalize();
+
+  const pLF = getWorldPos(lfHand);
+  const pRF = getWorldPos(rfHand);
+  const pLH = getWorldPos(lhBall);
+  const pRH = getWorldPos(rhBall);
+  if (new THREE.Vector3().subVectors(pRF, pLF).dot(right) < 0) right.negate();
+
+  const qLF_hand = getWorldQuat(lfHand);
+  const qRF_hand = getWorldQuat(rfHand);
+  const qLH_ball = getWorldQuat(lhBall);
+  const qRH_ball = getWorldQuat(rhBall);
+
+  // Foot offsets (Wrist -> Hand, Ankle -> Ball)
+  const lfFootOff = new THREE.Vector3().subVectors(pLF, getWorldPos(lfWr));
+  const rfFootOff = new THREE.Vector3().subVectors(pRF, getWorldPos(rfWr));
+  const lhFootOff = new THREE.Vector3().subVectors(pLH, getWorldPos(lhAnkle));
+  const rhFootOff = new THREE.Vector3().subVectors(pRH, getWorldPos(rhAnkle));
+
+  const poleLF = computeRestPole(lfSh, lfEl, lfWr, fwd.clone().negate());
+  const poleRF = computeRestPole(rfSh, rfEl, rfWr, fwd.clone().negate());
+  const poleLH = computeRestPole(lhHip, lhKnee, lhAnkle, fwd);
+  const poleRH = computeRestPole(rhHip, rhKnee, rhAnkle, fwd);
+
+  // Measure body length (hind hip to front shoulder) & leg length in world units
+  const bodyLen = getWorldPos(lhHip).distanceTo(getWorldPos(lfSh));
+  const legLen = getWorldPos(lfSh).distanceTo(pLF);
+
+  // Heavy gallop parameters:
+  // Duration = 0.90 s (within 0.8-1.0 s), duty factor = 0.42
+  // Stride length = 1.45 * bodyLen (planted travel = duty * strideLen at constant speed)
+  const duration = 0.90;
+  const fps = 30;
+  const steps = Math.round(duration * fps); // 27 frames (0..27)
+  const duty = 0.42;
+  const strideLenWorld = bodyLen * 1.45;
+  const stanceTravel = strideLenWorld * duty;
+
+  // Convert world stride length into root-bone model units for reporting
+  const parentScale = rootJnt.parent ? rootJnt.parent.getWorldScale(new THREE.Vector3()).x : 1;
+  const strideModelUnits = strideLenWorld / (parentScale || 1);
+
+  // Clear 4-beat rotary heavy gallop footfall order: LH -> RH -> LF -> RF
+  const phaseLH = 0.00;
+  const phaseRH = 0.16;
+  const phaseLF = 0.38;
+  const phaseRF = 0.54;
+
+  /**
+   * Computes a foot's world position and planted flag at normalized cycle phase u in [0, 1).
+   * During stance (s in [0, duty]): moves backward at EXACT constant speed along -fwd, y = basePos.y.
+   * During swing (s in [duty, 1)): smooth low recovery arc back to touchdown, matching ground velocity.
+   */
+  function evalFootTrajectory(u, phaseStart, basePos, liftHeight, fwdBias) {
+    const s = ((u - phaseStart) % 1 + 1) % 1;
+    const halfTravel = stanceTravel * 0.5;
+    let zOff, yOff, pitch, planted;
+
+    if (s <= duty) {
+      // Stance: linear constant speed from +halfTravel to -halfTravel
+      const p = s / duty;
+      zOff = halfTravel - p * stanceTravel + fwdBias;
+      yOff = 0;
+      pitch = 0;
+      planted = true;
+    } else {
+      // Swing: Hermite / smooth cosine return from -halfTravel to +halfTravel
+      const w = (s - duty) / (1 - duty); // 0..1
+      const e = smootherstep(w);
+      zOff = -halfTravel + e * stanceTravel + fwdBias;
+      // Smooth lift that stays strictly >= 0, peaks around mid-swing
+      const arc = Math.sin(w * Math.PI);
+      yOff = Math.pow(arc, 1.35) * liftHeight;
+      // Gentle toe-off / reach pitch
+      pitch = Math.sin(w * Math.PI * 2) * 0.22;
+      planted = false;
+    }
+
+    const pos = basePos.clone()
+      .addScaledVector(fwd, zOff)
+      .addScaledVector(UP, yOff);
+    return { pos, pitch, planted };
+  }
+
+  const times = new Float32Array(steps + 1);
+  const framesPos = new Map();
+  const framesQuat = new Map();
+  for (const n of animNodes) {
+    framesPos.set(n.name, []);
+    framesQuat.set(n.name, []);
+  }
+
+  let minY = Infinity;
+  let maxStanceSpeedErr = 0;
+  let maxPlantedTravel = 0;
+  const footNodes = [lfHand, rfHand, lhBall, rhBall];
+  const stanceStartPos = [null, null, null, null];
+
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * duration;
+    times[i] = t;
+    const u = (i % steps) / steps; // exact periodic wrap: frame[steps] == frame[0]
+
+    applyPose(animNodes, standPose);
+    root.updateMatrixWorld(true);
+
+    // Body dynamics:
+    // Heavy compression when front legs land (u ~ 0.45..0.75)
+    // Drive lift when hind legs push (u ~ 0.10..0.35)
+    const impactPhase = Math.sin((u - 0.20) * Math.PI * 2); // +1 at 0.45, -1 at 0.95
+    const bodyY = -impactPhase * (legLen * 0.085) - (legLen * 0.04); // heavier downward press
+    const bodyPitch = Math.sin((u - 0.12) * Math.PI * 2) * 0.075; // nose dips on front landing
+    const bodyRoll = Math.sin((u - 0.35) * Math.PI * 2) * 0.025;
+    const bodyForeAft = Math.cos((u - 0.25) * Math.PI * 2) * (legLen * 0.04);
+
+    translateBoneWorld(rootJnt, new THREE.Vector3()
+      .addScaledVector(UP, bodyY)
+      .addScaledVector(fwd, bodyForeAft)
+    );
+    rotateBoneWorld(rootJnt, right, bodyPitch);
+    rotateBoneWorld(rootJnt, fwd, bodyRoll);
+
+    // Spine flex/extend with the gallop
+    const spineWave = Math.sin((u - 0.18) * Math.PI * 2);
+    for (let s = 0; s < spine.length; s++) {
+      rotateBoneWorld(spine[s], right, spineWave * 0.028);
+    }
+
+    // Heavy head & neck bob (slight phase lag after front impact)
+    const headLag = Math.sin((u - 0.30) * Math.PI * 2);
+    rotateBoneWorld(neck, right, -bodyPitch * 0.45 + headLag * 0.06);
+    rotateBoneWorld(head, right, headLag * 0.045);
+
+    // Ears & tail secondary motion
+    if (lEar) rotateBoneWorld(lEar, right, -headLag * 0.08);
+    if (rEar) rotateBoneWorld(rEar, right, -headLag * 0.08);
+    for (let ti = 0; ti < tail.length; ti++) {
+      const tWave = Math.sin((u - 0.15 - ti * 0.07) * Math.PI * 2);
+      rotateBoneWorld(tail[ti], right, tWave * 0.09);
+    }
+
+    root.updateMatrixWorld(true);
+
+    // Compute 4 foot trajectories:
+    // Front lift moderate; hind lift LOWER (no high hind kick!)
+    const fLift = legLen * 0.22;
+    const hLift = legLen * 0.14;
+    const trLF = evalFootTrajectory(u, phaseLF, pLF, fLift, legLen * 0.04);
+    const trRF = evalFootTrajectory(u, phaseRF, pRF, fLift, legLen * 0.04);
+    const trLH = evalFootTrajectory(u, phaseLH, pLH, hLift, -legLen * 0.02);
+    const trRH = evalFootTrajectory(u, phaseRH, pRH, hLift, -legLen * 0.02);
+
+    // Solve 2-bone IK for each leg
+    const solveLeg = (boneA, boneB, boneC, footBone, tr, footOff, pole, qFootStand, clav) => {
+      if (clav) {
+        // Subtle scapula/clavicle swing with front leg reach
+        const reach = new THREE.Vector3().subVectors(tr.pos, pLF).dot(fwd);
+        rotateBoneWorld(clav, right, clamp(reach / (legLen * 2.5), -0.18, 0.18));
+      }
+      const cTarget = tr.pos.clone().sub(footOff);
+      solveTwoBoneIK(boneA, boneB, boneC, cTarget, pole, 0.992);
+      const qFoot = qFootStand.clone();
+      if (!tr.planted) {
+        qFoot.premultiply(new THREE.Quaternion().setFromAxisAngle(right, tr.pitch));
+      }
+      setBoneWorldQuat(footBone, qFoot);
+    };
+
+    solveLeg(lfSh, lfEl, lfWr, lfHand, trLF, lfFootOff, poleLF, qLF_hand, lfClav);
+    solveLeg(rfSh, rfEl, rfWr, rfHand, trRF, rfFootOff, poleRF, qRF_hand, rfClav);
+    solveLeg(lhHip, lhKnee, lhAnkle, lhBall, trLH, lhFootOff, poleLH, qLH_ball, null);
+    solveLeg(rhHip, rhKnee, rhAnkle, rhBall, trRH, rhFootOff, poleRH, qRH_ball, null);
+
+    root.updateMatrixWorld(true);
+
+    for (const n of animNodes) {
+      framesPos.get(n.name).push(n.position.clone());
+      framesQuat.get(n.name).push(n.quaternion.clone());
+    }
+
+    const trs = [trLF, trRF, trLH, trRH];
+    for (let f = 0; f < 4; f++) {
+      const wp = getWorldPos(footNodes[f]);
+      if (wp.y < minY) minY = wp.y;
+      if (trs[f].planted) {
+        if (!stanceStartPos[f]) stanceStartPos[f] = wp.clone();
+        const dist = wp.distanceTo(stanceStartPos[f]);
+        if (dist > maxPlantedTravel) maxPlantedTravel = dist;
+      } else {
+        stanceStartPos[f] = null;
+      }
+    }
+  }
+
+  const runClip = buildClipFromFrames('running', times, animNodes, framesPos, framesQuat);
+
+  // Restore standing pose
+  applyPose(animNodes, standPose);
+  root.updateMatrixWorld(true);
+
+  const outFixed = new Map(origMap);
+  outFixed.set('running', runClip);
+
+  const stats = new Map();
+  stats.set('running', {
+    minY,
+    maxPlantedTravel,
+    strideWorld: strideLenWorld,
+    strideModelUnits
+  });
+
+  return {
+    fixed: outFixed,
+    stats,
+    feet: [lfHand, rfHand, lhBall, rhBall],
+    groundY: Math.min(pLF.y, pRF.y, pLH.y, pRH.y)
+  };
+}
+
+// ============================================================================
+// MODEL LOADING & PLAYBACK
+// ============================================================================
+function updateMetrics() {
+  if (!loadedRoot) return;
+  const s = clipStats.get(currentClipName);
+  const modeStr = showAfter ? 'After (Fixed)' : 'Before (Original)';
+  if (modelType === 'rhino' && currentClipName === 'running' && showAfter && s) {
+    metricsEl.innerHTML =
+      `<span>Mode: <b>${modeStr}</b></span>` +
+      `<span>Duration: <b>0.90 s</b></span>` +
+      `<span>Stride: <b>${s.strideModelUnits.toFixed(1)} model u (${s.strideWorld.toFixed(2)} m)</b></span>` +
+      `<span>Min foot Y: <b>${s.minY.toFixed(3)} m</b></span>` +
+      `<span>Planted travel: <b>${s.maxPlantedTravel.toFixed(2)} m</b></span>`;
+  } else if (modelType === 'giraffe' && showAfter && s) {
+    metricsEl.innerHTML =
+      `<span>Mode: <b>${modeStr}</b></span>` +
+      `<span>Clip: <b>${currentClipName}</b></span>` +
+      `<span>Min hoof Y: <b>${s.minY.toFixed(3)} m</b></span>` +
+      `<span>Max planted drift: <b>${(s.maxDrift * 100).toFixed(1)} cm</b></span>`;
+  } else if (sequenceMode) {
+    metricsEl.innerHTML =
+      `<span>Mode: <b>${modeStr}</b></span>` +
+      `<span>Sequence: <b>Idle → Start → Loop×2 → End → Idle</b></span>`;
+  } else {
+    metricsEl.innerHTML =
+      `<span>Mode: <b>${modeStr}</b></span>` +
+      `<span>Clip: <b>${currentClipName}</b></span>`;
+  }
+}
+
+function getClipMap() {
+  return showAfter ? fixedClips : originalClips;
+}
+
+function startClip(name) {
+  if (!mixer) return;
+  currentClipName = name;
+  mixer.stopAllAction();
+  sequenceMode = false;
+
+  if (name === '__GIRAFFE_SEQ__') {
+    sequenceMode = true;
+    const cmap = getClipMap();
+    const order = ['loopIdle01', 'StartDrinking', 'loopDrinking', 'loopDrinking', 'EndDrinking', 'loopIdle01'];
+    sequenceQueue = [];
+    let acc = 0;
+    for (const cname of order) {
+      const c = cmap.get(cname);
+      if (!c) continue;
+      sequenceQueue.push({ name: cname, clip: c, start: acc, end: acc + c.duration });
+      acc += c.duration;
+    }
+    sequenceTotalDur = acc;
+    sequenceTime = 0;
+    timeSlider.min = 0;
+    timeSlider.max = Math.max(0.01, sequenceTotalDur);
+    timeSlider.value = 0;
+    applySequenceTime(0);
+    updateMetrics();
+    return;
+  }
+
+  const clip = getClipMap().get(name);
+  if (!clip) return;
+  activeAction = mixer.clipAction(clip);
+  activeAction.reset();
+  activeAction.setLoop(THREE.LoopRepeat, Infinity);
+  activeAction.play();
+  mixer.setTime(0);
+
+  timeSlider.min = 0;
+  timeSlider.max = Math.max(0.01, clip.duration);
+  timeSlider.value = 0;
+  updateMetrics();
+}
+
+function applySequenceTime(t) {
+  if (!sequenceQueue.length) return;
+  t = ((t % sequenceTotalDur) + sequenceTotalDur) % sequenceTotalDur;
+  sequenceTime = t;
+  const seg = sequenceQueue.find(s => t >= s.start && t <= s.end) || sequenceQueue[sequenceQueue.length - 1];
+  const localT = clamp(t - seg.start, 0, seg.clip.duration);
+  if (!activeAction || activeAction.getClip() !== seg.clip) {
+    mixer.stopAllAction();
+    activeAction = mixer.clipAction(seg.clip);
+    activeAction.reset();
+    activeAction.play();
+  }
+  mixer.setTime(localT);
+}
+
+function loadGLBFile(file) {
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrl = URL.createObjectURL(file);
+
+  const loader = new GLTFLoader();
+  metricsEl.innerHTML = `<span>Status: <b>Loading ${file.name}…</b></span>`;
+
+  loader.load(objectUrl, (gltf) => {
+    // Cleanup old
+    if (modelWrapper) scene.remove(modelWrapper);
+    if (mixer) { mixer.stopAllAction(); mixer = null; }
+
+    modelWrapper = new THREE.Group();
+    loadedRoot = gltf.scene;
+    loadedRoot.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    modelWrapper.add(loadedRoot);
+    scene.add(modelWrapper);
+
+    originalClips = new Map();
+    for (const c of gltf.animations) originalClips.set(c.name, c);
+
+    // Detect model type
+    const isGiraffe = !!loadedRoot.getObjectByName('Giraffe_ROOTSHJnt_01');
+    const isRhino = !!loadedRoot.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('Root.4_4_77'));
+    modelType = isGiraffe ? 'giraffe' : (isRhino ? 'rhino' : 'unknown');
+
+    // Align lowest standing foot to Y = 0
+    const refClip = originalClips.get(isGiraffe ? 'loopIdle01' : (isRhino ? 'idle' : '')) || gltf.animations[0];
+    if (refClip) {
+      const tmp = new THREE.AnimationMixer(loadedRoot);
+      tmp.clipAction(refClip).play();
+      tmp.setTime(0);
+      loadedRoot.updateMatrixWorld(true);
+      tmp.stopAllAction();
+      tmp.uncacheRoot(loadedRoot);
+    }
+    const box = new THREE.Box3().setFromObject(modelWrapper);
+    if (isFinite(box.min.y)) {
+      modelWrapper.position.y -= box.min.y;
+      modelWrapper.updateMatrixWorld(true);
+    }
+
+    // Build fixed clips
+    fixedClips = new Map(originalClips);
+    clipStats = new Map();
+    trackedFeet = [];
+
+    if (modelType === 'giraffe') {
+      const res = buildGiraffeClips(loadedRoot, originalClips);
+      fixedClips = res.fixed;
+      clipStats = res.stats;
+      trackedFeet = res.feet;
+      modelTag.textContent = 'Giraffe';
+      setupFootRings(4, 0.11);
+    } else if (modelType === 'rhino') {
+      const res = buildRhinoClips(loadedRoot, originalClips);
+      fixedClips = res.fixed;
+      clipStats = res.stats;
+      trackedFeet = res.feet;
+      modelTag.textContent = 'Rhino';
+      setupFootRings(4, 0.16);
+      const st = clipStats.get('running');
+      if (st) {
+        console.log(`[Rhino running] stride length = ${st.strideModelUnits.toFixed(2)} model units (${st.strideWorld.toFixed(3)} m), min foot Y = ${st.minY.toFixed(4)} m, planted travel = ${st.maxPlantedTravel.toFixed(3)} m`);
+      }
+    } else {
+      modelTag.textContent = file.name;
+      setupFootRings(0, 0.1);
+    }
+
+    // Populate clip dropdown
+    clipSelect.innerHTML = '';
+    if (modelType === 'giraffe') {
+      const seqOpt = document.createElement('option');
+      seqOpt.value = '__GIRAFFE_SEQ__';
+      seqOpt.textContent = 'Full Drinking Sequence';
+      clipSelect.appendChild(seqOpt);
+    }
+    for (const c of gltf.animations) {
+      const opt = document.createElement('option');
+      opt.value = c.name;
+      opt.textContent = c.name;
+      clipSelect.appendChild(opt);
+    }
+
+    // Frame camera cleanly
+    const framedBox = new THREE.Box3().setFromObject(modelWrapper);
+    const size = framedBox.getSize(new THREE.Vector3());
+    const center = framedBox.getCenter(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z, 1);
+    defaultCamTarget.copy(center);
+    defaultCamPos.set(
+      center.x + maxDim * 1.45,
+      center.y + maxDim * 0.45,
+      center.z + maxDim * 1.55
+    );
+    camera.position.copy(defaultCamPos);
+    controls.target.copy(defaultCamTarget);
+    controls.update();
+
+    // Enable controls
+    emptyState.style.display = 'none';
+    clipSelect.disabled = false;
+    btnMode.disabled = false;
+    btnResetCam.disabled = false;
+    btnPlay.disabled = false;
+    btnSlow.disabled = false;
+    timeSlider.disabled = false;
+
+    mixer = new THREE.AnimationMixer(loadedRoot);
+    showAfter = true;
+    btnMode.textContent = 'After (Fixed)';
+    btnMode.classList.add('active');
+    isPlaying = true;
+    btnPlay.textContent = 'Pause';
+
+    // Auto-select target clip
+    const initialClip = modelType === 'giraffe' ? '__GIRAFFE_SEQ__' :
+                        (modelType === 'rhino' ? 'running' : (gltf.animations[0]?.name || ''));
+    clipSelect.value = initialClip;
+    startClip(initialClip);
+  }, undefined, (err) => {
+    console.error(err);
+    metricsEl.innerHTML = `<span>Error: <b>Could not load .glb file</b></span>`;
+  });
+}
+
+// ---------- UI EVENTS ----------
+btnLoad.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (f) loadGLBFile(f);
+  fileInput.value = '';
+});
+
+clipSelect.addEventListener('change', () => startClip(clipSelect.value));
+
+btnMode.addEventListener('click', () => {
+  showAfter = !showAfter;
+  btnMode.textContent = showAfter ? 'After (Fixed)' : 'Before (Original)';
+  btnMode.classList.toggle('active', showAfter);
+  const prevT = parseFloat(timeSlider.value) || 0;
+  startClip(currentClipName);
+  if (sequenceMode) {
+    applySequenceTime(Math.min(prevT, sequenceTotalDur));
+  } else if (activeAction) {
+    const dur = activeAction.getClip().duration;
+    mixer.setTime(prevT % Math.max(0.001, dur));
+  }
+  updateMetrics();
+});
+
+btnResetCam.addEventListener('click', () => {
+  camera.position.copy(defaultCamPos);
+  controls.target.copy(defaultCamTarget);
+  controls.update();
+});
+
+btnPlay.addEventListener('click', () => {
+  isPlaying = !isPlaying;
+  btnPlay.textContent = isPlaying ? 'Pause' : 'Play';
+});
+
+btnSlow.addEventListener('click', () => {
+  speedIdx = (speedIdx + 1) % speeds.length;
+  btnSlow.textContent = `${speeds[speedIdx].toFixed(2).replace(/0$/, '')}x`;
+  btnSlow.classList.toggle('active', speedIdx !== 0);
+});
+
+timeSlider.addEventListener('pointerdown', () => { isScrubbing = true; });
+timeSlider.addEventListener('pointerup', () => { isScrubbing = false; });
+timeSlider.addEventListener('input', () => {
+  const t = parseFloat(timeSlider.value) || 0;
+  if (sequenceMode) {
+    applySequenceTime(t);
+  } else if (mixer && activeAction) {
+    mixer.setTime(t);
+  }
+});
+
+// ---------- RENDER LOOP ----------
+function resize() {
+  const w = viewport.clientWidth;
+  const h = viewport.clientHeight;
+  if (w === 0 || h === 0) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', resize);
+resize();
+
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  if (mixer && activeAction) {
+    const spd = speeds[speedIdx];
+    if (isPlaying && !isScrubbing) {
+      if (sequenceMode) {
+        applySequenceTime(sequenceTime + dt * spd);
+      } else {
+        mixer.update(dt * spd);
+      }
+    }
+
+    // Sync slider & label
+    const dur = sequenceMode ? sequenceTotalDur : activeAction.getClip().duration;
+    const cur = sequenceMode ? sequenceTime : (activeAction.time % Math.max(0.001, dur));
+    if (!isScrubbing) timeSlider.value = cur;
+    timeLabel.textContent = `${cur.toFixed(2)} / ${dur.toFixed(2)} s`;
+
+    // Update ground-projected foot contact rings
+    if (trackedFeet.length === footRings.length) {
+      const wp = new THREE.Vector3();
+      for (let i = 0; i < trackedFeet.length; i++) {
+        trackedFeet[i].getWorldPosition(wp);
+        footRings[i].position.set(wp.x, 0.005, wp.z);
+        const lifted = wp.y > 0.07;
+        footRings[i].material.color.setHex(lifted ? 0xf59e0b : 0x22c55e);
+      }
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

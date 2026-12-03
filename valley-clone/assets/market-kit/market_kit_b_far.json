@@ -1,0 +1,297 @@
+[
+ {
+  "name": "agave_pot",
+  "tris_close": 915,
+  "tris_far": 320
+ },
+ {
+  "name": "anchor_b",
+  "tris_close": 1261,
+  "tris_far": 441
+ },
+ {
+  "name": "awning_stall_blue",
+  "tris_close": 3683,
+  "tris_far": 1289
+ },
+ {
+  "name": "awning_stall_red",
+  "tris_close": 2913,
+  "tris_far": 1019
+ },
+ {
+  "name": "barrel_mid",
+  "tris_close": 230,
+  "tris_far": 80
+ },
+ {
+  "name": "barrel_mini",
+  "tris_close": 194,
+  "tris_far": 67
+ },
+ {
+  "name": "barrel_oak",
+  "tris_close": 296,
+  "tris_far": 102
+ },
+ {
+  "name": "blue_bench",
+  "tris_close": 394,
+  "tris_far": 137
+ },
+ {
+  "name": "blue_gate",
+  "tris_close": 288,
+  "tris_far": 100
+ },
+ {
+  "name": "bottle_basket_b",
+  "tris_close": 360,
+  "tris_far": 126
+ },
+ {
+  "name": "cart_wheel_b",
+  "tris_close": 256,
+  "tris_far": 89
+ },
+ {
+  "name": "chain_bollard",
+  "tris_close": 783,
+  "tris_far": 274
+ },
+ {
+  "name": "chair_wood",
+  "tris_close": 226,
+  "tris_far": 79
+ },
+ {
+  "name": "covered_wagon",
+  "tris_close": 1799,
+  "tris_far": 629
+ },
+ {
+  "name": "crate_goods",
+  "tris_close": 376,
+  "tris_far": 131
+ },
+ {
+  "name": "crate_small",
+  "tris_close": 108,
+  "tris_far": 60
+ },
+ {
+  "name": "crate_wide",
+  "tris_close": 226,
+  "tris_far": 79
+ },
+ {
+  "name": "crates_pair",
+  "tris_close": 197,
+  "tris_far": 68
+ },
+ {
+  "name": "flower_stand",
+  "tris_close": 1462,
+  "tris_far": 511
+ },
+ {
+  "name": "gull",
+  "tris_close": 488,
+  "tris_far": 170
+ },
+ {
+  "name": "hanging_signs",
+  "tris_close": 973,
+  "tris_far": 340
+ },
+ {
+  "name": "lantern_small",
+  "tris_close": 433,
+  "tris_far": 151
+ },
+ {
+  "name": "lantern_tall",
+  "tris_close": 418,
+  "tris_far": 146
+ },
+ {
+  "name": "laundry_line_white",
+  "tris_close": 604,
+  "tris_far": 211
+ },
+ {
+  "name": "lavender_box",
+  "tris_close": 1604,
+  "tris_far": 561
+ },
+ {
+  "name": "lavender_pot",
+  "tris_close": 2019,
+  "tris_far": 706
+ },
+ {
+  "name": "leaning_ladder",
+  "tris_close": 96,
+  "tris_far": 60
+ },
+ {
+  "name": "lifebuoy",
+  "tris_close": 657,
+  "tris_far": 229
+ },
+ {
+  "name": "lobster_chest",
+  "tris_close": 1508,
+  "tris_far": 527
+ },
+ {
+  "name": "long_table",
+  "tris_close": 176,
+  "tris_far": 61
+ },
+ {
+  "name": "net_basket",
+  "tris_close": 2823,
+  "tris_far": 988
+ },
+ {
+  "name": "pink_flower_tub",
+  "tris_close": 1144,
+  "tris_far": 400
+ },
+ {
+  "name": "plant_vase",
+  "tris_close": 785,
+  "tris_far": 274
+ },
+ {
+  "name": "planter_shelf",
+  "tris_close": 1675,
+  "tris_far": 586
+ },
+ {
+  "name": "post_rope",
+  "tris_close": 414,
+  "tris_far": 144
+ },
+ {
+  "name": "red_flower_pot",
+  "tris_close": 186,
+  "tris_far": 64
+ },
+ {
+  "name": "red_rose_pot",
+  "tris_close": 1420,
+  "tris_far": 497
+ },
+ {
+  "name": "rope_coil_b",
+  "tris_close": 1343,
+  "tris_far": 470
+ },
+ {
+  "name": "rope_pile",
+  "tris_close": 1171,
+  "tris_far": 409
+ },
+ {
+  "name": "rowboat_b",
+  "tris_close": 388,
+  "tris_far": 135
+ },
+ {
+  "name": "sacks_b",
+  "tris_close": 540,
+  "tris_far": 189
+ },
+ {
+  "name": "small_bollard_ring",
+  "tris_close": 345,
+  "tris_far": 120
+ },
+ {
+  "name": "stone_block",
+  "tris_close": 36,
+  "tris_far": 36
+ },
+ {
+  "name": "stone_planter_low",
+  "tris_close": 1092,
+  "tris_far": 382
+ },
+ {
+  "name": "stone_wall_low",
+  "tris_close": 88,
+  "tris_far": 60
+ },
+ {
+  "name": "stone_well",
+  "tris_close": 3346,
+  "tris_far": 1171
+ },
+ {
+  "name": "stool_small",
+  "tris_close": 68,
+  "tris_far": 60
+ },
+ {
+  "name": "street_lamp",
+  "tris_close": 779,
+  "tris_far": 272
+ },
+ {
+  "name": "stump_small",
+  "tris_close": 126,
+  "tris_far": 60
+ },
+ {
+  "name": "table_stools",
+  "tris_close": 135,
+  "tris_far": 60
+ },
+ {
+  "name": "tulip_tub",
+  "tris_close": 1573,
+  "tris_far": 550
+ },
+ {
+  "name": "vase_blue_small",
+  "tris_close": 196,
+  "tris_far": 68
+ },
+ {
+  "name": "vase_orange",
+  "tris_close": 196,
+  "tris_far": 68
+ },
+ {
+  "name": "vase_terracotta",
+  "tris_close": 292,
+  "tris_far": 102
+ },
+ {
+  "name": "vine_pergola",
+  "tris_close": 1253,
+  "tris_far": 438
+ },
+ {
+  "name": "water_pump",
+  "tris_close": 556,
+  "tris_far": 194
+ },
+ {
+  "name": "watering_can_b",
+  "tris_close": 398,
+  "tris_far": 139
+ },
+ {
+  "name": "wood_fence",
+  "tris_close": 503,
+  "tris_far": 176
+ },
+ {
+  "name": "wood_gate",
+  "tris_close": 505,
+  "tris_far": 176
+ }
+]

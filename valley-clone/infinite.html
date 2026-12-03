@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Village Generator V3 · Flight World Editor</title>
+<style>
+  :root {
+    --bg-panel: #fffdfa;
+    --border: #e6dfd3;
+    --text-primary: #2e261d;
+    --text-secondary: #665a4b;
+    --btn-bg: #f4ecdc;
+    --btn-hover: #ebe1cd;
+    --card-bg: #fcf9f2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe0f2; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text-primary); }
+  #view { position: fixed; inset: 0; touch-action: none; }
+  #view canvas { width: 100%; height: 100%; display: block; }
+  #view.place canvas { cursor: crosshair; }
+
+  /* Sleek floating control panel */
+  .panel {
+    position: fixed;
+    left: 12px;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    width: 320px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 100;
+    font-size: 13px;
+  }
+
+  .panel-header {
+    padding: 10px 14px;
+    background: #f7f1e4;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-header h1 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: var(--text-primary);
+  }
+  .panel-header .tag {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #e9e0cf;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  #panelToggle {
+    margin-left: 8px; min-width: 56px; min-height: 36px; padding: 4px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: #efe5d0; color: var(--text-primary);
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .panel.hidden { width: auto; }
+  .panel.hidden .panel-body, .panel.hidden .panel-header .tag { display: none; }
+  .panel.hidden .panel-header { border-bottom: 0; }
+
+  .panel-body {
+    padding: 10px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Card groups */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .card-title {
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .row label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-primary);
+  }
+
+  input, select {
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 6px;
+    border: 1px solid #d4c8b4;
+    border-radius: 5px;
+    background: #ffffff;
+    color: var(--text-primary);
+  }
+  input[type="number"] { width: 70px; }
+  input[type="range"] { width: 96px; padding: 0; accent-color: #4c713f; }
+  output { min-width: 34px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid #4c713f; outline-offset: 2px; }
+  select { width: 100%; }
+
+  button {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 9px;
+    border: 1px solid #cbbeaa;
+    border-radius: 6px;
+    background: var(--btn-bg);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  button:hover {
+    background: var(--btn-hover);
+    border-color: #b8a892;
+  }
+  button.active, button.on {
+    background: #d4eac2 !important;
+    border-color: #7da55a !important;
+    color: #1e4510 !important;
+    font-weight: 600;
+  }
+  button.action-btn {
+    width: 100%;
+    padding: 7px 10px;
+    font-weight: 600;
+  }
+  button.primary-btn {
+    background: #e6edd9;
+    border-color: #9cb885;
+    color: #2b5419;
+  }
+  button.primary-btn:hover {
+    background: #dbe5cb;
+  }
+
+  /* Village list */
+  #vList {
+    max-height: 140px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .vrow {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    padding: 4px 6px;
+    background: #ffffff;
+    border: 1px solid #e7ded0;
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .vrow span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vrow button {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+  .empty-tip {
+    font-size: 11px;
+    color: var(--text-secondary);
+    padding: 6px 4px;
+    text-align: center;
+    font-style: italic;
+  }
+
+  /* Feedback messages */
+  #msg {
+    min-height: 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #2b6a3e;
+  }
+  #info {
+    font-size: 11px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+    margin-top: 2px;
+  }
+  .help {
+    font-size: 10.5px;
+    color: #8c7e6c;
+    line-height: 1.35;
+  }
+
+</style>
+<link rel="stylesheet" href="js/flight-editor/editor.css">
+</head>
+<body>
+<div id="view"></div>
+<script>
+// if the page cannot finish loading, show the error on the loading screen (phones have no console)
+(function(){const show=m=>{const s=document.getElementById('preflight-status');if(s&&!s.dataset.err){s.dataset.err=1;s.style.color='#ffb4a8';s.textContent='Error: '+String(m).slice(0,240);}};
+addEventListener('error',e=>show(e.message+' '+(e.filename||'').split('/').pop()+':'+e.lineno));addEventListener('unhandledrejection',e=>show((e.reason&&e.reason.message||e.reason)+' | '+String(e.reason&&e.reason.stack||'').split(String.fromCharCode(10)).slice(1,3).map(l=>l.trim().split('/').slice(-2).join('/')).join(' < ')));})();
+</script>
+<div id="preflight" aria-labelledby="preflight-title">
+  <div class="preflight-message"><h1 id="preflight-title">Preparing your flight</h1><p id="preflight-status" role="status">Loading the starting landscape…</p><progress id="preflight-progress" max="100" value="0" aria-label="Starting area preparation"></progress><p class="preflight-hint">A moment to settle in. The world will keep unfolding as you fly.</p><button id="preflight-explore" hidden>Explore while loading</button></div>
+</div>
+<div class="panel">
+  <div class="panel-header">
+    <h1>Infinite World</h1>
+    <span class="tag">3D Explorer</span>
+    <button id="panelToggle" type="button" aria-expanded="true">Hide</button>
+  </div>
+  <div class="panel-body">
+    <!-- World & Terrain -->
+    <div class="card">
+      <div class="card-title">World Generation</div>
+      <div class="row">
+        <label>Seed <input id="seed" type="number" min="1"></label>
+        <button id="rand">Random</button>
+      </div>
+      <div class="row">
+        <label>Terrain biome <select id="wStyle"><option value="">Auto (biome by place)</option></select></label>
+      </div>
+      <div class="row"><label for="forestAmount">Forest</label><input id="forestAmount" type="range" min="0" max="100" value="50" aria-label="Forest amount"><output id="forestValue" for="forestAmount">50%</output></div>
+      <div class="row"><label for="densityAmount">Tree density</label><input id="densityAmount" type="range" min="10" max="100" value="100" aria-label="Tree density"><output id="densityValue" for="densityAmount">100%</output></div>
+      <div class="row"><label for="fieldsAmount">Fields per house</label><input id="fieldsAmount" type="range" min="2" max="40" value="16" aria-label="Fields per house"><output id="fieldsValue" for="fieldsAmount">1.6</output></div>
+      <div class="row"><label for="riversEnabled">Rivers</label><input id="riversEnabled" type="checkbox" aria-label="Generate rivers"></div>
+      <div class="row" id="fullSizeRow" hidden><label for="fullSizePicture">Full size picture (100%)</label><input id="fullSizePicture" type="checkbox" aria-label="Draw the picture at full size instead of 75%"></div>
+      <div class="row">
+        <label>Shading <select id="shaderStyle"><option value="painted">Painted toon</option><option value="cel">Cozy cel</option><option value="toon">Character toon</option><option value="ghibli">Ghibli toon</option><option value="zelda">Zelda (BotW)</option><option value="bluey">Bluey 2D</option><option value="studio">Studio Ghibli</option><option value="sketch">Pencil sketch</option><option value="comic">Duo-tone comic</option></select></label>
+      </div>
+      <div class="row">
+        <label>Tree style <select id="treeStyle" aria-label="Tree style"></select></label>
+      </div>
+      <div>
+        <select id="tmode">
+          <option value="endless" selected>Endless World (Infinite 3D)</option>
+          <option value="homeland">Homeland (Cosy Continent)</option>
+          <option value="mine">Alpine Peaks (Big Mountains)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Water</div>
+      <button id="waterEditorBtn" class="action-btn" type="button" style="width:100%">Water editor</button>
+    </div>
+
+    <!-- Navigation & Map -->
+    <div class="card">
+      <div class="card-title">Exploration & Camera</div>
+      <div class="row">
+        <button id="btnMap" style="flex:1" class="action-btn">3D Overview</button>
+        <button id="btnFly" style="flex:1" class="action-btn">Flight Cam: OFF</button>
+      </div>
+      <div class="row">
+        <label>Time of day <select id="hourSel"></select></label>
+      </div>
+      <div class="row">
+        <label>View Distance <select id="dist"><option value="6">1.5 km</option><option value="12" selected>3.0 km</option><option value="20">5.0 km</option></select></label>
+      </div>
+      <div class="row"><label>Weather <select id="weatherSel"><option value="clear">Clear</option><option value="mist">Morning mist</option><option value="overcast">Overcast</option><option value="rain">Rain</option></select></label></div>
+      <div class="row"><label>Cloud style <select id="cloudStyle"><option value="procedural">Soft procedural</option><option value="puffy">Puffy 3D</option><option value="off">Off</option></select></label></div>
+      <div class="row"><label>Cloud cover <select id="cloudCover"><option value="auto">Follow weather</option><option value="clear">Clear sky</option><option value="few">Few</option><option value="cloudy">Cloudy</option><option value="heavy">Heavy</option></select></label></div>
+      <div class="row"><label for="cloudSize">Cloud size</label><input id="cloudSize" type="range" min="50" max="200" value="100" aria-label="Cloud size"><output id="cloudSizeValue" for="cloudSize">100%</output></div>
+      <div class="row"><label for="cloudSpeed">Cloud speed</label><input id="cloudSpeed" type="range" min="0" max="24" value="12" aria-label="Cloud speed"><output id="cloudSpeedValue" for="cloudSpeed">12</output></div>
+      <div class="row"><label for="fogAmount">Distance haze</label><input id="fogAmount" type="range" min="0" max="100" value="55" aria-label="Distance haze"><output id="fogValue" for="fogAmount">55%</output></div>
+      <div class="row"><label for="blurAmount">Distance softness</label><input id="blurAmount" type="range" min="0" max="100" value="30" aria-label="Distance softness"><output id="blurValue" for="blurAmount">30%</output></div>
+      <div class="row"><label>Render quality <select id="qualitySel"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="detailed" selected>Detailed</option></select></label></div>
+      <div class="row"><label>Picture <select id="resSel"><option value="regular" selected>Regular res</option><option value="low">Low res (faster, softer)</option></select></label></div>
+    </div>
+
+    <!-- Settlement Placement -->
+    <div class="card">
+      <div class="card-title">Settlement Builder</div>
+      <div class="row">
+        <label>Style <select id="vTheme"></select></label>
+        <label>Size <select id="vSize"><option value="1">Lone house</option><option value="2">Farm</option><option value="4">Cottages</option><option value="10">Hamlet</option><option value="24" selected>Small</option><option value="42">Medium</option><option value="80">Town</option></select></label>
+      </div>
+      <button id="vPlace" class="action-btn primary-btn">Place Village: click ground</button>
+    </div>
+
+    <!-- Placed Settlements List -->
+    <div class="card">
+      <div class="card-title" id="vListHeader">My Placed Villages (0)</div>
+      <div id="vList">
+        <div class="empty-tip">No custom villages placed yet.</div>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="card">
+      <div class="card-title">Export 3D</div>
+      <div class="row">
+        <label>Area <select id="area"><option value="1">3x3</option><option value="2" selected>5x5</option><option value="4">9x9</option></select></label>
+        <label>Detail <select id="detail"><option value="16">coarse</option><option value="32">medium</option><option value="64" selected>fine</option></select></label>
+      </div>
+      <div class="row">
+        <button id="save" style="flex:1">Save (.glb)</button>
+        <button id="saveZip" style="flex:1">Chunks (.zip)</button>
+      </div>
+    </div>
+
+    <div id="msg"></div>
+    <div id="info">Loading world...</div>
+    <div class="help">Controls: Drag = Orbit. Scroll = Zoom. Right-drag / WASD = Pan ground (Shift = Fast).</div>
+  </div>
+</div>
+<button id="top-menu-btn" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="top-bar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<nav id="top-bar" aria-label="World toolbar">
+<select id="top-biome-select" aria-label="Village architecture"></select><select id="top-model-select" aria-label="Flight model"></select><span class="toolbar-divider"></span><output id="top-fps" aria-live="off" aria-label="Frames per second">— FPS</output><div id="time-of-day" role="group" aria-label="Time of day"><button data-time-of-day="day" title="Day" aria-label="Day" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg></button><button data-time-of-day="dusk" title="Dusk" aria-label="Dusk" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h18M5 20h14M7 16a5 5 0 0 1 10 0M12 3v3M3 10l2 1M19 11l2-1M6 5l2 2M16 7l2-2"/></svg></button><button data-time-of-day="night" title="Night" aria-label="Night" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14A9 9 0 0 1 10 3a9 9 0 1 0 10.5 11ZM17 3v4M15 5h4"/></svg></button></div><button id="top-satellite-btn" title="Straight-down satellite view" aria-label="Straight-down satellite view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button><button id="top-water-btn" title="Water on or off" aria-label="Water on or off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C8 8.5 5.5 11.5 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 11.5 16 8.5 12 3Z"/></svg></button><button id="top-trees-btn" title="Trees on or off" aria-label="Trees on or off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 6 11h3l-4 6h14l-4-6h3Z"/><path d="M12 17v4"/></svg></button><button id="top-grass-btn" title="Grass texture on or off" aria-label="Grass texture on or off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c1-5 2-8 4-11M9 20c0-4 1-8 3-13M14 20c0-3 1-6 4-10M19 20c0-2 0-4 1-6"/><path d="M3 20h18"/></svg></button><button id="top-flight-btn" title="Enter or leave flight (F)" aria-label="Enter or leave flight (F)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10l7 3 3 7 8-17ZM10 13l11-10"/></svg></button><button id="top-pause-btn" hidden title="Pause the plane (the world keeps moving)" aria-label="Pause the plane (the world keeps moving)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><button id="top-land-btn" hidden title="Land on the ground ahead" aria-label="Land on the ground ahead" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 3v12M7 10l5 5 5-5"/></svg></button><button id="top-music-btn" title="Play or stop music" aria-label="Play or stop music" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 6l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></button><button id="top-engine-btn" title="Plane engine sound" aria-label="Plane engine sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M8 8l8 8M16 8l-8 8"/><circle cx="12" cy="12" r="3"/></svg></button><button id="top-dslr-btn" title="DSLR lens: blur in front of the focus, dark edges, grain" aria-label="DSLR lens" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="top-animals-btn" title="Show or hide all animals" aria-label="Animals" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="4.5" ry="3.5"/><circle cx="5" cy="10" r="2"/><circle cx="9.5" cy="6" r="2"/><circle cx="14.5" cy="6" r="2"/><circle cx="19" cy="10" r="2"/></svg></button><button id="top-npcs-btn" title="Show or hide all villagers" aria-label="Villagers" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M6 21v-4a6 6 0 0 1 12 0v4"/></svg></button><button id="settings-button" title="Editor settings" aria-label="Editor settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.6 2.4-2 .8L4.3 5 2 9l1.8 1.7v2.6L2 15l2.3 4 2.1-1.2 2 .8L9 21h6l.6-2.4 2-.8 2.1 1.2 2.3-4-1.8-1.7v-2.6L22 9l-2.3-4-2.1 1.2-2-.8L15 3H9Z"/><circle cx="12" cy="12" r="3"/></svg></button></nav><button id="track-toggle">Track: Spirited Winds</button><span id="char-name"></span><aside id="editor-panel" hidden aria-label="Editor settings"><div class="editor-heading"><h1>World editor · V3</h1><button id="editor-close" aria-label="Close settings">×</button></div><div class="editor-tabs" role="tablist"><button data-tab="world" role="tab" aria-controls="world-pane" aria-selected="false">World</button><button data-tab="sky" role="tab" aria-controls="sky-pane" aria-selected="false">Atmosphere</button><button data-tab="clouds" role="tab" aria-controls="clouds-pane" aria-selected="false">Clouds</button><button data-tab="flight" role="tab" aria-controls="flight-pane" aria-selected="false">Flight</button><button data-tab="life" role="tab" aria-controls="life-pane" aria-selected="false">Life</button><button data-tab="debug" role="tab" aria-controls="debug-pane" aria-selected="false">Debug</button></div><input id="editor-search" type="search" placeholder="Find a setting in this tab" aria-label="Find a setting"><div class="editor-scroll"><section id="world-pane" data-pane="world" role="tabpanel" hidden></section><section id="sky-pane" data-pane="sky" role="tabpanel" hidden></section><section id="clouds-pane" data-pane="clouds" role="tabpanel" hidden></section><section id="flight-pane" data-pane="flight" role="tabpanel" hidden></section><section id="life-pane" data-pane="life" role="tabpanel" hidden></section><section id="debug-pane" data-pane="debug" role="tabpanel" hidden></section></div><div class="editor-footer"><button id="editor-save">Save</button><button id="editor-export">Export settings</button><button id="editor-import-button" class="import-button">Import</button><input id="editor-import" type="file" accept=".json" hidden></div></aside>
+<aside id="world-map" aria-label="World map"><div id="map-frame"><canvas id="map-canvas" width="256" height="256" aria-label="Map: click to open, then click a destination"></canvas><button id="map-toggle-btn" aria-label="Toggle world map" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5ZM9 3v16M15 5v16"/></svg></button></div><div class="map-options"><span>Click map to travel</span><select id="map-range" aria-label="Map extent"><option value="8000">8 km</option><option value="16000" selected>16 km</option><option value="32000">32 km</option><option value="64000">64 km</option></select></div><div id="location-label">Gemini</div><div id="flight-hud"></div></aside>
+<pre id="debug-stats" hidden></pre><canvas id="cloud-debug-canvas"></canvas><div id="joystick-base"><div id="joystick-knob"></div></div><div id="touch-controls"><button id="boost-btn">BOOST</button></div>
+<script>/* ?reset in the address = forget every saved setting on this device (back to defaults), then drop ?reset from the address */(()=>{const q=new URLSearchParams(location.search);if(!q.has('reset'))return;try{localStorage.clear();sessionStorage.clear();}catch{}q.delete('reset');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);})();</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="js/infinite/main.js"></script>
+
+</body>
+</html>

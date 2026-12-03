@@ -1,0 +1,332 @@
+:root { color-scheme: dark; --editor-bg:#101820; --editor-text:#f5f2e9; --editor-muted:#bdc9d1; --editor-line:#344350; --editor-accent:#41d8b2; }
+#top-bar { position:fixed;top:14px;right:16px;z-index:150;display:flex;align-items:center;gap:3px;padding:4px 7px;background:rgba(15,20,28,.84);border-radius:10px;color:var(--editor-text);box-shadow:0 5px 20px #0003; }
+#top-bar button,#top-bar select { color:var(--editor-text);background:transparent;border:0;font:600 12px/1.2 system-ui;cursor:pointer;min-height:34px; }
+#top-bar select { width:140px;padding:4px 18px 4px 5px; }
+#top-bar select option { background:#101820;color:#fff; }
+#top-bar button { display:grid;place-items:center;width:34px;padding:6px;border-radius:6px; }
+#top-bar button:hover { background:#354756; }
+#top-bar button[hidden] { display:none; }
+#top-bar button[aria-pressed=true] { color:var(--editor-accent);background:#203d39; }
+#top-bar svg { width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+.toolbar-divider { width:1px;height:21px;background:#ffffff25;margin:0 3px; }
+#editor-panel { position:fixed;top:66px;right:16px;width:370px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 82px);background:var(--editor-bg);color:var(--editor-text);border-radius:12px;z-index:140;box-shadow:0 12px 35px #0006;overflow:hidden;font:13px/1.45 system-ui; }
+#editor-panel [hidden],#editor-panel[hidden] { display:none!important; }
+.editor-heading { display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid var(--editor-line); }
+.editor-heading h1 { font:600 15px/1.2 system-ui;margin:0; }
+#editor-close { background:transparent;border:0;color:#eee;font:24px/1 system-ui;width:30px;min-height:30px;cursor:pointer; }
+.editor-tabs { display:grid;grid-template-columns:repeat(6,1fr);padding:7px 8px 0;gap:2px; }
+.editor-tabs button { background:transparent;color:var(--editor-muted);border:0;font:600 11px/1.3 system-ui;padding:9px 2px;cursor:pointer;border-radius:5px;min-height:34px; }
+#editor-panel .editor-tabs button { transition:none; }
+#editor-panel .editor-tabs button[aria-selected="true"] { background:#243540!important;border-color:transparent!important;color:var(--editor-accent)!important; }
+#editor-search { width:calc(100% - 24px);margin:10px 12px;background:#1e2b35;border:1px solid #3e505f;border-radius:5px;color:#fff;font:13px system-ui;padding:8px; }
+#editor-search::placeholder { color:#bfccd5; }
+.editor-scroll { overflow:auto;max-height:calc(100dvh - 275px);scrollbar-width:thin;scrollbar-color:#587181 #15202a; }
+.editor-gui.lil-gui.root { width:100%!important;--background-color:#101820;--text-color:#f5f2e9;--title-background-color:#182630;--title-text-color:#ecf1f3;--widget-color:#263947;--hover-color:#345064;--focus-color:#46647a;--number-color:#68dfc3;--string-color:#d2e4dc;--font-size:13px;--input-font-size:13px;--widget-height:27px;--title-height:36px;--padding:6px;--spacing:6px;--folder-indent:10px; }
+.editor-gui input[type=color] { min-width:26px; }
+.editor-gui button { min-height:28px; }
+#editor-panel .panel { position:static;width:100%;max-height:none;background:var(--editor-bg);color:var(--editor-text);border:0;border-radius:0;box-shadow:none;font-size:13px; }
+#editor-panel .panel-header { display:none; }
+#editor-panel .panel-body { overflow:visible;padding:8px 14px 16px;gap:18px; }
+#editor-panel .card { background:transparent;border:0;border-radius:0;padding:0;gap:10px; }
+#editor-panel .card-title { color:#d3e4ed;font-weight:600;border-bottom:1px solid #344350;padding-bottom:7px; }
+#editor-panel label,#editor-panel .help,#editor-panel #info,#editor-panel .empty-tip { color:#d1dbe1; }
+#editor-panel input,#editor-panel select,#editor-panel .panel button { color:#f5f2e9;background:#263947;border:1px solid #445866;accent-color:#41d8b2; }
+#editor-panel .primary-btn { background:#176455!important;color:#fff; }
+#editor-panel output { color:#d1e7e2;font-variant-numeric:tabular-nums; }
+.editor-footer { display:flex;gap:6px;padding:12px;border-top:1px solid #344350; }
+.editor-footer button,.import-button { flex:1;text-align:center;background:#263947;border:1px solid #445866;border-radius:5px;color:#f5f2e9;font:12px system-ui;padding:7px;cursor:pointer; }
+#world-map { position:fixed;left:16px;bottom:15px;z-index:120;color:#fff; }
+#map-frame { position:relative;width:144px;height:144px;border-radius:50%;overflow:hidden;border:3px solid #e8dfcd;background:#203a50;box-shadow:0 4px 15px #0004; }
+#map-canvas { width:100%;height:100%;cursor:pointer; }
+#map-toggle-btn { position:absolute;right:8px;top:7px;width:30px;height:30px;background:#172830dd;color:#fff;border:0;border-radius:6px;cursor:pointer;display:grid;place-items:center; }
+#map-toggle-btn svg { width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7; }
+#world-map.map-open #map-frame { width:min(480px,calc(100vw - 32px),65vh);height:min(480px,calc(100vw - 32px),65vh);border-radius:12px; }
+#world-map.map-open .map-options { display:flex; }
+.map-options { display:none;justify-content:space-between;align-items:center;padding:8px;background:#152630;border-radius:6px;margin-top:8px;font:12px system-ui; }
+.map-options select { background:#263947;border:1px solid #445866;color:#fff;padding:4px;border-radius:4px; }
+#location-label { margin-top:5px;font:italic 600 19px/1.3 Georgia,serif;text-shadow:0 2px 5px #000; }
+#flight-hud { font:600 10px/1.5 system-ui;color:#fff;text-shadow:0 1px 4px #000; }
+#track-toggle,#char-name { display:none; }
+#debug-stats { position:fixed;left:16px;top:16px;max-width:290px;background:#101820ee;color:#7febcd;padding:12px;border-radius:7px;z-index:125;pointer-events:none;font:11px/1.5 ui-monospace,monospace; }
+#cloud-debug-canvas { position:fixed;inset:0;z-index:110;pointer-events:none;display:none; }
+#touch-controls { display:none;position:fixed;bottom:20px;right:20px;z-index:125; }
+#boost-btn { border:1px solid #b8e9dc;background:#12382eee;color:white;border-radius:50%;width:66px;height:66px;font:600 12px system-ui;touch-action:none; }
+#joystick-base { position:fixed;width:100px;height:100px;border:1px solid #ffffff88;border-radius:50%;background:#10203055;z-index:125;pointer-events:none; }
+#joystick-knob { position:absolute;left:50%;top:50%;width:38px;height:38px;border-radius:50%;background:#ffffff66;transform:translate(-50%,-50%); }
+:focus-visible { outline:2px solid #6ce8c8!important;outline-offset:3px; }
+::selection { background:#326855;color:#fff; }
+@media (pointer:coarse) { #touch-controls.is-active {display:block;} }
+@media(max-width:640px),(pointer:coarse) and (max-height:500px){#top-bar{top:10px;right:10px;left:10px;justify-content:space-between;gap:0;padding:4px;}#top-bar select{font-size:11px;width:105px;min-width:0;}#top-model-select{width:72px!important;}#top-bar button{width:31px;min-height:36px;padding:5px;}#editor-panel{top:61px;right:10px;max-height:calc(100dvh - 75px);width:370px;}#map-frame{width:102px;height:102px;}#world-map{left:10px;bottom:10px;}#location-label{font-size:15px;}#debug-stats{top:64px;max-height:30vh;overflow:hidden;}.toolbar-divider{margin:0 1px;} }
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;}}
+
+#top-fps { min-width:53px;padding:0 5px;color:#bfeadd;font:600 11px/1.2 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap; }
+#top-bar button[aria-pressed=true] { background:#203d39!important;color:var(--editor-accent)!important; }
+@media(max-width:640px),(pointer:coarse) and (max-height:500px){#top-bar{flex-wrap:wrap;justify-content:flex-end;gap:3px;}#top-bar select{flex:1 1 42%;width:auto!important;min-height:29px;}#top-bar .toolbar-divider{flex-basis:100%;height:0;margin:0;}#editor-panel{top:98px;max-height:calc(100dvh - 112px);} .editor-scroll{max-height:calc(100dvh - 309px);}#top-bar button{width:31px;}#top-fps{margin-right:auto;}#debug-stats{top:100px;}}
+
+/* solid (was see-through #11282fd9): the land being put together behind it showed as dim square pieces (user 2026-11-10) */
+#preflight { position:fixed;inset:0;z-index:160;display:grid;place-items:center;background:#11282f;color:#f0f4ea; }
+#preflight[hidden] { display:none; }
+.preflight-message { width:min(440px,calc(100vw - 48px));text-align:center; }
+.preflight-message h1 { margin:0 0 18px;font:600 26px/1.2 system-ui;letter-spacing:-.025em; }
+.preflight-message p { font:14px/1.6 system-ui;margin:8px 0 18px; }
+.preflight-message .preflight-hint { margin-top:20px;color:#c4d9d3;font-size:13px; }
+#preflight-progress { width:100%;height:5px;border:0;border-radius:5px;overflow:hidden;background:#3e575b;accent-color:#67d6b5; }
+#preflight-progress::-webkit-progress-bar { background:#3e575b; }
+#preflight-progress::-webkit-progress-value { background:#67d6b5; }
+#preflight-explore { border:1px solid #72958a;border-radius:8px;background:#244d43;color:#f0f4ea;padding:10px 16px;font:500 13px system-ui;cursor:pointer; }
+
+#time-of-day { display:flex;align-items:center;gap:2px;margin-right:5px; }
+/* one time button: only the current time shows; tapping it moves to the next (day > dusk > night) */
+#time-of-day button[aria-pressed=false] { display:none; }
+#top-bar #time-of-day button[aria-pressed=true] { background:transparent!important;color:var(--editor-text)!important; }
+#top-menu-btn { display:none; }
+/* phone: the bar hides behind one menu button so the game gets the whole screen */
+@media(max-width:640px),(pointer:coarse) and (max-height:500px){
+ #top-menu-btn { display:grid;place-items:center;position:fixed;top:10px;right:10px;z-index:151;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:rgba(15,20,28,.84);color:var(--editor-text);box-shadow:0 5px 20px #0003;cursor:pointer; }
+ #top-menu-btn svg { width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round; }
+ #top-menu-btn[aria-expanded=true] { color:var(--editor-accent); }
+ body:not(.bar-open) #top-bar { display:none; }
+ #top-bar { top:62px; }
+ #top-bar button { width:40px;min-height:40px; }
+ #editor-panel { top:62px;max-height:calc(100dvh - 72px); }
+ .editor-scroll { max-height:calc(100dvh - 273px); }
+ #debug-stats { top:62px; }
+}
+@media(max-width:640px),(pointer:coarse) and (max-height:500px){#time-of-day{gap:1px;margin-right:3px;}#time-of-day button{width:30px;} }
+/* the whole editor panel: text 40% larger than the old 370px design, same on-screen width as the 20% version (444px) (user, 2026-10-13). zoom also scales the panel's own offsets and heights,
+   so the screen-based sizes are divided by it; 218 / 226 px = the heading, tabs, search box and buttons above and below the list (measured) */
+#editor-panel { --ez:1.4;zoom:var(--ez);width:calc(444px / var(--ez));top:calc(66px / var(--ez));right:calc(16px / var(--ez));max-width:calc((100vw - 24px) / var(--ez));max-height:calc((100dvh - 82px) / var(--ez)); }
+#editor-panel .editor-scroll { max-height:calc((100dvh - 82px) / var(--ez) - 218px); }
+@media(max-width:640px),(pointer:coarse) and (max-height:500px){
+ #editor-panel { top:calc(62px / var(--ez));max-height:calc((100dvh - 72px) / var(--ez)); }
+ #editor-panel .editor-scroll { max-height:calc((100dvh - 72px) / var(--ez) - 226px); }
+}
+/* sideways phone (about 891 x 412): settings = full-height side sheet, the list gets most of the room */
+@media(pointer:coarse) and (max-height:500px) and (min-width:641px){
+ #editor-panel { --ez:.8;top:calc(58px / var(--ez));right:0;width:calc(400px / var(--ez));max-height:calc((100dvh - 58px) / var(--ez)); }
+ #editor-panel .editor-scroll { max-height:calc((100dvh - 58px) / var(--ez) - 226px); }
+ #top-bar { top:62px;right:10px; }
+}
+.painted-savanna-menu #top-bar,
+.painted-savanna-menu #top-menu-btn,
+.painted-savanna-menu #dbBtn,
+.painted-savanna-menu #tdBtn,
+.painted-savanna-menu #sgBtn,
+.painted-savanna-menu #sfBtn,
+.painted-savanna-menu #vgGrassBtn { display:none!important; }
+.painted-savanna-menu #top-fps {
+  position:fixed;
+  z-index:120;
+  top:max(12px,env(safe-area-inset-top));
+  left:max(12px,env(safe-area-inset-left));
+  min-width:56px;
+  margin:0;
+  padding:4px 7px;
+  border-radius:5px;
+  background:rgba(16,24,32,.72);
+  color:var(--editor-text);
+  text-align:center;
+  pointer-events:none;
+}
+.painted-savanna-menu #settings-button {
+  position:fixed;
+  z-index:151;
+  top:max(12px,env(safe-area-inset-top));
+  right:max(12px,env(safe-area-inset-right));
+  display:grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  padding:0;
+  border:1px solid var(--editor-line);
+  border-radius:9px;
+  background:var(--editor-bg);
+  color:var(--editor-text);
+  cursor:pointer;
+}
+.painted-savanna-menu #settings-button[aria-expanded=true] { color:var(--editor-accent); }
+.painted-savanna-menu #settings-button svg {
+  width:20px;
+  height:20px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.painted-savanna-menu #editor-panel {
+  --ez:1;
+  --settings-top:calc(max(12px,env(safe-area-inset-top)) + 50px);
+  --settings-right:max(12px,env(safe-area-inset-right));
+  --settings-bottom:max(12px,env(safe-area-inset-bottom));
+  --settings-row-height:24px;
+  top:var(--settings-top);
+  right:var(--settings-right);
+  width:320px;
+  max-width:calc(100vw - var(--settings-right) - max(12px,env(safe-area-inset-left)));
+  max-height:calc(100dvh - var(--settings-top) - var(--settings-bottom));
+  display:flex;
+  flex-direction:column;
+}
+.painted-savanna-menu .editor-heading { flex:none; padding:4px 8px 4px 12px; }
+.painted-savanna-menu .editor-heading h1 { font-size:14px; }
+.painted-savanna-menu #editor-close { min-height:var(--settings-row-height); font-size:20px; }
+.painted-savanna-menu .editor-tabs {
+  flex:none;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:4px 6px;
+}
+.painted-savanna-menu .editor-tabs button {
+  min-height:var(--settings-row-height);
+  padding:3px 2px;
+  font-size:12px;
+}
+.painted-savanna-menu #editor-panel .editor-scroll {
+  min-height:0;
+  max-height:none;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.painted-savanna-menu #editor-panel .lil-gui {
+  --background-color:#101820;
+  --text-color:#f5f2e9;
+  --title-background-color:#182630;
+  --title-text-color:#ecf1f3;
+  --widget-color:#263947;
+  --hover-color:#345064;
+  --focus-color:#46647a;
+  --number-color:#68dfc3;
+  --string-color:#d2e4dc;
+  --font-size:13px;
+  --input-font-size:13px;
+  --widget-height:var(--settings-row-height);
+  --name-width:46%;
+  --padding:8px;
+  --spacing:3px;
+  --folder-indent:7px;
+}
+.painted-savanna-menu #editor-panel .lil-gui .controller > .name {
+  flex:0 0 var(--name-width);
+  padding-block:3px;
+  line-height:1.2;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.painted-savanna-menu #editor-panel .lil-gui .widget { min-width:0; }
+.painted-savanna-menu #editor-panel .lil-gui .option .display {
+  min-height:var(--widget-height);
+  height:auto;
+  padding-block:calc((var(--widget-height) - 1.2em) / 2);
+  line-height:1.2;
+  word-break:normal;
+  overflow-wrap:anywhere;
+}
+.painted-savanna-menu #editor-panel .lil-gui .option .display::after {
+  line-height:var(--widget-height);
+}
+.painted-savanna-menu #editor-panel .lil-gui .option select { height:100%; }
+.painted-savanna-menu #editor-panel .lil-gui button { min-height:var(--widget-height); }
+.painted-savanna-menu #editor-panel .savanna-time-choices {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:4px;
+  padding:4px 8px;
+}
+.painted-savanna-menu #editor-panel .savanna-time-choices .controller { min-width:0; margin:0; padding:0; }
+.painted-savanna-menu #editor-panel .savanna-time-choices .widget { flex:1; margin:0; }
+.painted-savanna-menu #editor-panel .savanna-time-choices button {
+  display:grid;
+  place-items:center;
+  min-height:28px;
+  border-radius:4px;
+}
+.painted-savanna-menu #editor-panel .savanna-time-choices button[aria-pressed=true] {
+  color:var(--editor-accent);
+  background:#203d39;
+}
+.painted-savanna-menu .savanna-time-choices button .name { display:none; }
+.painted-savanna-menu .savanna-time-choices svg {
+  width:17px;
+  height:17px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.painted-savanna-menu .savanna-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+  padding:6px 8px 0;
+}
+.painted-savanna-menu .savanna-actions:last-of-type { padding-bottom:6px; }
+.painted-savanna-menu .savanna-actions button,
+.painted-savanna-menu .savanna-actions select {
+  display:inline-flex;
+  position:static;
+  align-items:center;
+  justify-content:center;
+  width:auto;
+  height:auto;
+  min-height:var(--settings-row-height);
+  max-width:100%;
+  padding:3px 7px;
+  gap:4px;
+  border:1px solid #445866;
+  border-radius:6px;
+  background:#263947;
+  color:var(--editor-text);
+  font:600 12px/1.2 system-ui;
+  cursor:pointer;
+}
+.painted-savanna-menu .savanna-actions button[aria-pressed=true] {
+  border-color:#46806d;
+  background:#203d39;
+  color:var(--editor-accent);
+}
+.painted-savanna-menu .savanna-actions svg {
+  width:15px;
+  height:15px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linejoin:round;
+}
+.painted-savanna-menu #flight-hud { padding:8px 12px 0; }
+.painted-savanna-menu #world-map { position:static; margin:10px 12px 0; }
+.painted-savanna-menu #world-map:not(.map-open) { display:none; }
+.painted-savanna-menu #world-map.map-open #map-frame { width:100%; height:auto; aspect-ratio:1; }
+.painted-savanna-menu #world-map .map-options { flex-wrap:wrap; gap:6px; }
+.painted-savanna-menu #editor-panel #debug-stats {
+  position:static;
+  max-width:none;
+  max-height:none;
+  overflow:auto;
+  margin:6px;
+}
+.painted-savanna-menu #joystick-base { visibility:hidden; }
+.painted-savanna-menu #touch-controls { position:static; }
+.painted-savanna-menu #msg {
+  position:fixed;
+  bottom:max(12px,env(safe-area-inset-bottom));
+  left:50%;
+  z-index:130;
+  width:max-content;
+  max-width:calc(100vw - 24px);
+  transform:translateX(-50%);
+  padding:8px 12px;
+  border-radius:7px;
+  background:var(--editor-bg);
+  color:var(--editor-text);
+  pointer-events:none;
+}
+.painted-savanna-menu #msg:empty { display:none; }
+@media (pointer:coarse) {
+  .painted-savanna-menu #editor-panel { --settings-row-height:32px; }
+  .painted-savanna-menu #editor-panel .lil-gui { --input-font-size:16px; }
+  .painted-savanna-menu #editor-close { min-width:32px; }
+  .painted-savanna-menu #editor-panel .savanna-time-choices button { min-height:40px; }
+}

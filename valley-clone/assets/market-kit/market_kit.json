@@ -1,0 +1,506 @@
+[
+ {
+  "name": "a_frame",
+  "tris": 434,
+  "size_m": [
+   1.14,
+   0.9,
+   1.8
+  ]
+ },
+ {
+  "name": "anchor",
+  "tris": 600,
+  "size_m": [
+   1.31,
+   0.66,
+   0.9
+  ]
+ },
+ {
+  "name": "bamboo_spout",
+  "tris": 2238,
+  "size_m": [
+   1.49,
+   1.35,
+   1.6
+  ]
+ },
+ {
+  "name": "banner_line",
+  "tris": 438,
+  "size_m": [
+   3.12,
+   0.41,
+   2.0
+  ]
+ },
+ {
+  "name": "barrel_big",
+  "tris": 376,
+  "size_m": [
+   1.03,
+   0.96,
+   1.0
+  ]
+ },
+ {
+  "name": "barrel_small",
+  "tris": 376,
+  "size_m": [
+   0.7,
+   0.66,
+   0.6
+  ]
+ },
+ {
+  "name": "bench",
+  "tris": 278,
+  "size_m": [
+   1.59,
+   0.79,
+   0.9
+  ]
+ },
+ {
+  "name": "bonsai_blue_pot",
+  "tris": 753,
+  "size_m": [
+   0.65,
+   0.63,
+   0.7
+  ]
+ },
+ {
+  "name": "bonsai_red_pot",
+  "tris": 1265,
+  "size_m": [
+   1.02,
+   0.72,
+   1.0
+  ]
+ },
+ {
+  "name": "bottle_basket",
+  "tris": 386,
+  "size_m": [
+   0.35,
+   0.35,
+   0.5
+  ]
+ },
+ {
+  "name": "cart_wheel",
+  "tris": 334,
+  "size_m": [
+   1.1,
+   0.3,
+   1.1
+  ]
+ },
+ {
+  "name": "chair",
+  "tris": 196,
+  "size_m": [
+   0.55,
+   0.55,
+   1.0
+  ]
+ },
+ {
+  "name": "crate",
+  "tris": 166,
+  "size_m": [
+   0.72,
+   0.68,
+   0.6
+  ]
+ },
+ {
+  "name": "crates_stack",
+  "tris": 258,
+  "size_m": [
+   1.15,
+   1.19,
+   1.1
+  ]
+ },
+ {
+  "name": "fence_bamboo",
+  "tris": 679,
+  "size_m": [
+   1.94,
+   0.52,
+   1.1
+  ]
+ },
+ {
+  "name": "fence_picket",
+  "tris": 725,
+  "size_m": [
+   2.35,
+   0.69,
+   1.2
+  ]
+ },
+ {
+  "name": "fish_crate",
+  "tris": 336,
+  "size_m": [
+   0.77,
+   0.59,
+   0.7
+  ]
+ },
+ {
+  "name": "flower_box",
+  "tris": 1241,
+  "size_m": [
+   1.22,
+   0.63,
+   0.8
+  ]
+ },
+ {
+  "name": "garden_gate",
+  "tris": 478,
+  "size_m": [
+   2.42,
+   0.78,
+   1.6
+  ]
+ },
+ {
+  "name": "glass_float",
+  "tris": 2104,
+  "size_m": [
+   0.44,
+   0.45,
+   0.5
+  ]
+ },
+ {
+  "name": "hand_cart",
+  "tris": 2366,
+  "size_m": [
+   2.34,
+   1.38,
+   1.5
+  ]
+ },
+ {
+  "name": "hanging_lantern",
+  "tris": 196,
+  "size_m": [
+   0.39,
+   0.38,
+   0.6
+  ]
+ },
+ {
+  "name": "herb_planter",
+  "tris": 754,
+  "size_m": [
+   1.15,
+   0.48,
+   0.8
+  ]
+ },
+ {
+  "name": "heron_stone",
+  "tris": 588,
+  "size_m": [
+   0.93,
+   0.78,
+   1.2
+  ]
+ },
+ {
+  "name": "lantern_sign_post",
+  "tris": 1014,
+  "size_m": [
+   2.77,
+   0.79,
+   2.6
+  ]
+ },
+ {
+  "name": "laundry_line",
+  "tris": 636,
+  "size_m": [
+   2.81,
+   0.66,
+   1.9
+  ]
+ },
+ {
+  "name": "lobster_trap",
+  "tris": 1018,
+  "size_m": [
+   0.71,
+   0.56,
+   0.6
+  ]
+ },
+ {
+  "name": "net_floats",
+  "tris": 2138,
+  "size_m": [
+   0.91,
+   0.77,
+   0.6
+  ]
+ },
+ {
+  "name": "pink_flower_pot",
+  "tris": 1188,
+  "size_m": [
+   0.76,
+   0.67,
+   0.8
+  ]
+ },
+ {
+  "name": "planter_flowers",
+  "tris": 518,
+  "size_m": [
+   0.62,
+   0.53,
+   0.6
+  ]
+ },
+ {
+  "name": "planter_greens",
+  "tris": 2840,
+  "size_m": [
+   0.76,
+   0.46,
+   0.6
+  ]
+ },
+ {
+  "name": "pot_plant_green",
+  "tris": 622,
+  "size_m": [
+   0.53,
+   0.55,
+   0.6
+  ]
+ },
+ {
+  "name": "pot_plant_green_b",
+  "tris": 609,
+  "size_m": [
+   0.58,
+   0.48,
+   0.6
+  ]
+ },
+ {
+  "name": "pot_plant_red",
+  "tris": 1262,
+  "size_m": [
+   0.64,
+   0.56,
+   0.7
+  ]
+ },
+ {
+  "name": "rope_bollard",
+  "tris": 418,
+  "size_m": [
+   0.72,
+   0.63,
+   1.1
+  ]
+ },
+ {
+  "name": "rope_coil",
+  "tris": 1129,
+  "size_m": [
+   0.95,
+   0.62,
+   0.35
+  ]
+ },
+ {
+  "name": "rope_post_short",
+  "tris": 563,
+  "size_m": [
+   0.56,
+   0.57,
+   0.6
+  ]
+ },
+ {
+  "name": "rope_post_tall",
+  "tris": 495,
+  "size_m": [
+   0.55,
+   0.52,
+   1.1
+  ]
+ },
+ {
+  "name": "rowboat",
+  "tris": 1021,
+  "size_m": [
+   3.41,
+   1.2,
+   0.9
+  ]
+ },
+ {
+  "name": "sacks",
+  "tris": 1172,
+  "size_m": [
+   1.71,
+   1.07,
+   0.8
+  ]
+ },
+ {
+  "name": "small_bollard",
+  "tris": 358,
+  "size_m": [
+   0.7,
+   0.64,
+   0.7
+  ]
+ },
+ {
+  "name": "stall_fish",
+  "tris": 1814,
+  "size_m": [
+   3.37,
+   2.5,
+   2.6
+  ]
+ },
+ {
+  "name": "stall_noren",
+  "tris": 2316,
+  "size_m": [
+   3.19,
+   1.58,
+   2.6
+  ]
+ },
+ {
+  "name": "stone_lantern",
+  "tris": 218,
+  "size_m": [
+   0.84,
+   0.76,
+   1.6
+  ]
+ },
+ {
+  "name": "stone_planter",
+  "tris": 919,
+  "size_m": [
+   0.69,
+   0.31,
+   0.5
+  ]
+ },
+ {
+  "name": "stone_wall",
+  "tris": 458,
+  "size_m": [
+   2.3,
+   0.7,
+   0.9
+  ]
+ },
+ {
+  "name": "stool",
+  "tris": 62,
+  "size_m": [
+   0.43,
+   0.39,
+   0.5
+  ]
+ },
+ {
+  "name": "straw_bales",
+  "tris": 540,
+  "size_m": [
+   1.22,
+   0.77,
+   0.9
+  ]
+ },
+ {
+  "name": "stump",
+  "tris": 173,
+  "size_m": [
+   0.69,
+   0.66,
+   0.6
+  ]
+ },
+ {
+  "name": "table",
+  "tris": 96,
+  "size_m": [
+   1.63,
+   0.89,
+   0.8
+  ]
+ },
+ {
+  "name": "table_cloth",
+  "tris": 92,
+  "size_m": [
+   1.44,
+   1.12,
+   0.8
+  ]
+ },
+ {
+  "name": "vase_blue",
+  "tris": 196,
+  "size_m": [
+   0.45,
+   0.46,
+   0.6
+  ]
+ },
+ {
+  "name": "vase_brown",
+  "tris": 176,
+  "size_m": [
+   0.5,
+   0.52,
+   0.7
+  ]
+ },
+ {
+  "name": "vase_white",
+  "tris": 196,
+  "size_m": [
+   0.48,
+   0.47,
+   0.6
+  ]
+ },
+ {
+  "name": "watering_can",
+  "tris": 438,
+  "size_m": [
+   0.56,
+   0.41,
+   0.4
+  ]
+ },
+ {
+  "name": "well",
+  "tris": 2085,
+  "size_m": [
+   2.06,
+   2.26,
+   2.4
+  ]
+ }
+]

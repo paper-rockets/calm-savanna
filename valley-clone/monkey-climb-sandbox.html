@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monkey climbing test</title>
+<!-- Owner 2026-12-03: 'ensure monkey can climb trees'. One trunk, one branch, the game's baboon (same file, size and
+     paint). The file only has Idle and Run, so the climb and the sit are posed here. Version 2 (2026-12-03): Gemini's
+     heavy climb (one limb at a time, mantle onto the branch) with Claude's fixes: a real sit, nothing inside the wood,
+     the face turned the way it climbs and looking from side to side. Was gemini-climb-demo-2.html (After).
+     Test only: nothing in the game uses this yet. ?t=<seconds> holds one moment. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1cb9fa; font: 15px system-ui, sans-serif; }
+  canvas { display: block; touch-action: none; }
+  #bar { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 0 8px; }
+  button { min-height: 44px; min-width: 84px; padding: 0 14px; border: 1px solid #0d141b; border-radius: 8px; background: #1d2630; color: #eef3f6; font: inherit; white-space: nowrap; }
+  #what { position: fixed; left: 8px; top: max(8px, env(safe-area-inset-top)); padding: 6px 10px; border-radius: 8px; background: #1d2630; color: #eef3f6; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="what">Loading</div>
+<div id="bar"><button id="pause">Pause</button><button id="speed">Speed 1x</button><button id="again">Start again</button></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { measureAnimal, cloneAnimal, walkRate, makeLook, stepLook } from './js/infinite/savanna-animal-model.js';
+import { paintAnimal } from './js/infinite/savanna-animal-paint.js';
+
+// ---- renderer, lighting, tone curve, ground, and tree (identical to monkey-climb-sandbox) ---------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return clamp( mix( vec3( l ), c, 1.15 ), 0.0, 1.0 ); }'
+);
+renderer.toneMapping = THREE.CustomToneMapping;
+renderer.shadowMap.enabled = true;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1cb9fa');
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+scene.add(new THREE.HemisphereLight('#e4f1ff', '#7f8a58', 0.9));
+const sun = new THREE.DirectionalLight('#fff3dc', 2);
+sun.position.set(-6, 10, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 7, bottom: -6 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+const fill = new THREE.DirectionalLight('#ffe9c8', 1.1);
+fill.position.set(-3, 3, 10);
+scene.add(fill);
+
+const solid = (geo, color) => {
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
+  m.castShadow = m.receiveShadow = true;
+  scene.add(m);
+  return m;
+};
+solid(new THREE.CircleGeometry(80, 48).rotateX(-Math.PI / 2), '#e0a830').castShadow = false;
+
+const R = 0.32, BRANCH = 2.7, BR = 0.17;
+solid(new THREE.CylinderGeometry(R, R, 4.6, 24).translate(0, 2.3, 0), '#8a5a36');
+solid(new THREE.CylinderGeometry(BR, BR, 2, 16).rotateX(Math.PI / 2).translate(0, BRANCH - BR, R + 0.9), '#8a5a36');
+for (const [x, y, z, r] of [[0, 4.9, 0, 1.1], [-1, 4.6, -0.2, 0.75], [1, 4.7, 0.1, 0.8], [0.2, 5.5, -0.3, 0.7]]) {
+  solid(new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), '#5f8f3a');
+}
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.target.set(-0.4, 1.8, 0.3);
+
+function size() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  const d = Math.max(8, 5.4 / camera.aspect);
+  camera.position.set(controls.target.x - d * 0.35, 2.2, controls.target.z + d * 0.94);
+  controls.update();
+}
+addEventListener('resize', size);
+size();
+
+// turn a bone about a world axis
+function rotateBoneWorld(bone, worldAxis, angle) {
+  if (!bone || !bone.parent || Math.abs(angle) < 1e-5) return;
+  bone.parent.updateMatrixWorld(true);
+  const pq = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+  const wq = bone.getWorldQuaternion(new THREE.Quaternion());
+  const turn = new THREE.Quaternion().setFromAxisAngle(worldAxis, angle);
+  bone.quaternion.copy(pq.invert().multiply(turn.multiply(wq)));
+  bone.updateMatrixWorld(true);
+}
+
+// ---- shared math helpers --------------------------------------------------------------------------------------------
+const UP = new THREE.Vector3(0, 1, 0);
+const v = () => new THREE.Vector3();
+// Claude 2026-12-03 (owner: 'baboon was clipping in tree'): move a point out of the trunk and the branch, margin metres clear of the bark.
+// Uses the tree sizes below (R, BRANCH, BR); called when the pose is made, so they are set by then.
+function pushOut(p, margin) {
+  for (let pass = 0; pass < 2; pass++) {
+    if (p.y > 0 && p.y < 4.6) {
+      const r = Math.hypot(p.x, p.z), want = R + margin;
+      if (r < want) { if (r < 1e-4) p.x = -want; else { p.x *= want / r; p.z *= want / r; } }
+    }
+    if (p.z > R - 0.1 && p.z < R + 1.9) {
+      const cy = BRANCH - BR, dx = p.x, dy = p.y - cy, d = Math.hypot(dx, dy), want = BR + margin;
+      if (d < want) { if (d < 1e-4) p.y = cy + want; else { p.x = dx * want / d; p.y = cy + dy * want / d; } }
+    }
+  }
+  return p;
+}
+// turn each bone of a chain (hand, fingers, toes, tail) so the next joint stays outside the wood
+function keepChainOut(chain, margin) {
+  for (let j = 0; j < chain.length; j++) {
+    const b = chain[j]; if (!b) continue;
+    const p0 = b.getWorldPosition(v());
+    let p1;
+    if (chain[j + 1]) p1 = chain[j + 1].getWorldPosition(v());
+    else if (j > 0) { const prev = chain[j - 1].getWorldPosition(v()); p1 = p0.clone().add(p0.clone().sub(prev)); }
+    else continue;
+    const q = pushOut(p1.clone(), margin);
+    if (q.distanceToSquared(p1) > 1e-8) aim(b, p0, p1, p0.clone().add(q.sub(p0).setLength(p0.distanceTo(p1))));
+  }
+}
+const smooth = (x) => THREE.MathUtils.smootherstep(THREE.MathUtils.clamp(x, 0, 1), 0, 1);
+const outward = (angle) => new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
+const basis = (up, forward) => {
+  const u = up.clone().normalize();
+  const f = forward.clone().normalize();
+  const x = u.clone().cross(f).normalize();
+  const z = x.clone().cross(u).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, u, z));
+};
+
+function aim(b, from, now, want) {
+  const d1 = now.clone().sub(from);
+  const d2 = want.clone().sub(from);
+  if (d1.lengthSq() < 1e-10 || d2.lengthSq() < 1e-10) return;
+  d1.normalize();
+  d2.normalize();
+  const turn = new THREE.Quaternion().setFromUnitVectors(d1, d2);
+  const world = b.getWorldQuaternion(new THREE.Quaternion());
+  const parent = b.parent.getWorldQuaternion(new THREE.Quaternion());
+  b.quaternion.copy(parent.invert().multiply(turn.multiply(world)));
+  b.updateMatrixWorld(true);
+}
+
+// Two-bone IK reach with trunk-clearance clamp so elbows & knees never sink inside the bark
+function reach(l, target, pole, weight, minTrunkR = 0) {
+  if (weight <= 1e-4) return;
+  const s = l.a.getWorldPosition(v());
+  const e = l.b.getWorldPosition(v());
+  const h = l.end.getWorldPosition(v());
+  const goal = h.clone().lerp(target, weight);
+  const a = s.distanceTo(e), b = e.distanceTo(h);
+  const to = goal.clone().sub(s);
+  const d = THREE.MathUtils.clamp(to.length(), Math.abs(a - b) + 1e-3, a + b - 1e-3);
+  const dir = to.normalize();
+
+  const own = e.clone().sub(s).addScaledVector(dir, -e.clone().sub(s).dot(dir));
+  if (own.lengthSq() < 1e-8) own.copy(pole);
+  own.normalize();
+
+  const pProj = pole.clone().addScaledVector(dir, -pole.dot(dir));
+  if (pProj.lengthSq() < 1e-8) pProj.copy(own);
+  pProj.normalize();
+
+  const side = own.lerp(pProj, weight);
+  side.addScaledVector(dir, -side.dot(dir));
+  if (side.lengthSq() < 1e-8) side.copy(pProj);
+  side.normalize();
+
+  const cos = THREE.MathUtils.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1);
+  const elbow = s.clone().addScaledVector(dir, a * cos).addScaledVector(side, a * Math.sqrt(Math.max(0, 1 - cos * cos)));
+
+  // Push elbow/knee radially outside the trunk cylinder if it would clip the bark
+  pushOut(elbow, 0.05);   // elbow / knee never inside the wood
+  if (minTrunkR > 0 && elbow.y < BRANCH + 0.05) {
+    const rXZ = Math.hypot(elbow.x, elbow.z);
+    if (rXZ > 1e-4 && rXZ < minTrunkR) {
+      const kScale = minTrunkR / rXZ;
+      elbow.x *= kScale;
+      elbow.z *= kScale;
+    }
+  }
+
+  aim(l.a, s, e, elbow);
+  aim(l.b, l.b.getWorldPosition(v()), l.end.getWorldPosition(v()), s.clone().addScaledVector(dir, d));
+}
+
+// ---- tree path constants --------------------------------------------------------------------------------------------
+const SIDE = -Math.PI / 2;
+const START = new THREE.Vector3(-2.6, 0, 0);
+const FOOT = new THREE.Vector3(-(R + 0.6), 0, 0);
+const WALK_SPEED = 0.8;
+const walkTime = START.distanceTo(FOOT) / WALK_SPEED;
+const standing = (p, heading) => ({ p, q: new THREE.Quaternion().setFromAxisAngle(UP, heading) });
+
+// ---- AFTER (gravity-respecting heavy climb, clean bark clearance, 1-limb-at-a-time, mantle, alive sit) --------------
+const LOW_A = 0.58;
+const STEP_A = 0.31;
+const N_CYCLES = 5;
+const HIGH_A = LOW_A + STEP_A * N_CYCLES; // 2.13 m (0.57 m below branch top)
+const CYCLE_DUR = 1.22;                   // weighty 4-beat cadence (~0.30s per limb)
+const CLIMB_TIME_A = N_CYCLES * CYCLE_DUR;
+const SWING_FRAC = 0.185;                 // < 0.25 => strictly ONE limb moves at a time, 3 always hold
+
+const PARTS_AFTER = [
+  ['Walking to the tree', walkTime],
+  ['Getting on', 1.75],
+  ['Climbing up', CLIMB_TIME_A],
+  ['Onto the branch', 3.1],
+  ['Sitting', 5.5],
+  ['Back to the trunk', 2.9],
+  ['Climbing down', CLIMB_TIME_A],
+  ['Getting off', 1.75],
+  ['Turning round', 1.2],
+  ['Walking away', walkTime],
+  ['Turning round', 1.2],
+];
+const TOTAL_AFTER = PARTS_AFTER.reduce((s, p) => s + p[1], 0);
+
+function trunkPoint(angle, y, lift = 0) {
+  const n = outward(angle);
+  return {
+    pos: n.clone().multiplyScalar(R + 0.015 + lift).setY(Math.max(0.02, y)),
+    normal: n
+  };
+}
+
+function branchPoint(phi, z, lift = 0) {
+  const r = BR + 0.014 + lift;
+  const nx = Math.sin(phi), ny = Math.cos(phi);
+  return {
+    pos: new THREE.Vector3(nx * r, (BRANCH - BR) + ny * r, z),
+    normal: new THREE.Vector3(nx, ny, 0).normalize()
+  };
+}
+
+// Heavy climbing torso pose with verified bark clearance:
+// local Y = 0 sits at R - 0.185 => belly (~0.32m along local Y) sits ~13.5 cm OUTSIDE bark,
+// chest stays ~10 cm clear, face stays ~13 cm clear, and hips sag ~29 cm out and low!
+// Claude 2026-12-03 (owner: body floated a body-width off the trunk): HUG metres closer to the bark on the trunk.
+const HUG = +(new URLSearchParams(location.search).get('hug') ?? 0.06);
+function heavyTrunkPose(y, angle, hipPitch = 0.20, swayRad = 0, rollRad = 0, radialPush = 0) {
+  const a = angle + swayRad;
+  const n = outward(a);
+  const p = n.clone().multiplyScalar(R - 0.185 - HUG + radialPush).setY(y);
+  const qBase = basis(n, UP);
+  const qPitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), hipPitch);
+  const qRoll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rollRad);
+  return { p, q: qBase.multiply(qPitch).multiply(qRoll), angle: a, y };
+}
+
+// Sitting base pose: hips settled heavily onto the branch, chest upright & breathing
+const SIT_Z = R + 0.62;
+// Claude 2026-12-03 (owner: 'fix the sit'): sit upright on the rump. SIT_PITCH tips the body up from all fours;
+// SIT_SEAT is where the pelvis bone rests (the body is moved so the pelvis lands there, so the rump sits on the wood).
+const SIT_PITCH = -1.05;
+const SIT_SEAT = new THREE.Vector3(0, BRANCH + 0.12, SIT_Z - 0.06);   // 0.07 sank the rump 6-7 cm into the wood
+function heavySitPose(tSit, kSit) {
+  const breath = Math.sin(tSit * 2.15);
+  const sway = Math.sin(tSit * 0.85) * 0.014;
+  const p = new THREE.Vector3(sway, BRANCH - 0.155 + breath * 0.004, SIT_Z);
+  const q = basis(UP, new THREE.Vector3(0, 0, 1))
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), SIT_PITCH + breath * 0.02))
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -sway * 1.5));
+  return { p, q, breath, sway, k: kSit };
+}
+
+const FOOT_PHI = +(new URLSearchParams(location.search).get('footphi') ?? 0.5);   // was 0.70: feet on the branch's sides
+const KNEE_OUT = +(new URLSearchParams(location.search).get('kneeout') ?? 0.25);
+const SIT_GRIPS = {
+  // feet grip the branch just in front of the rump, wide; hands rest on the branch between and ahead of them
+  FL: branchPoint(+0.35, SIT_SEAT.z + 0.20),
+  FR: branchPoint(-0.35, SIT_SEAT.z + 0.22),
+  BL: branchPoint(+FOOT_PHI, SIT_SEAT.z + 0.11),
+  BR: branchPoint(-FOOT_PHI, SIT_SEAT.z + 0.12)
+};
+
+// Narrower wrap angles around the bark so shoulders & elbows stay cleanly outside the trunk with bent-arm pull power
+const HOLD_BASE = {
+  FL: { slot: 0.00, y0: 0.72, angOff: -0.54 },
+  BR: { slot: 0.25, y0: 0.22, angOff: +0.66 },
+  FR: { slot: 0.50, y0: 0.87, angOff: +0.54 },
+  BL: { slot: 0.75, y0: 0.37, angOff: -0.66 }
+};
+
+function climbHold(id, c, dirUp) {
+  const hb = HOLD_BASE[id];
+  const sc = c - hb.slot;
+  const k = Math.floor(sc);
+  const f = sc - k;
+
+  const yOf = (idx) => THREE.MathUtils.clamp(hb.y0 + (idx + 1) * STEP_A, hb.y0, hb.y0 + N_CYCLES * STEP_A);
+
+  let y, lift = 0, moving = 0;
+  if (dirUp) {
+    if (f < SWING_FRAC && c > 0.0001 && c < N_CYCLES - 0.0001) {
+      const s = smooth(f / SWING_FRAC);
+      y = THREE.MathUtils.lerp(yOf(k - 1), yOf(k), s);
+      lift = Math.sin(Math.PI * s) * 0.09;
+      moving = Math.sin(Math.PI * s);
+    } else {
+      y = yOf(k);
+    }
+  } else {
+    const swingStart = 1 - SWING_FRAC;
+    if (f > swingStart && c > 0.0001 && c < N_CYCLES - 0.0001) {
+      const s = smooth((1 - f) / SWING_FRAC);
+      y = THREE.MathUtils.lerp(yOf(k + 1), yOf(k), s);
+      lift = Math.sin(Math.PI * s) * 0.09;
+      moving = Math.sin(Math.PI * s);
+    } else {
+      y = yOf(k);
+    }
+  }
+
+  const tp = trunkPoint(SIDE + hb.angOff, y, lift);
+  return { pos: tp.pos, normal: tp.normal, grip: 1 - moving * 0.75, surface: 'trunk', moving };
+}
+
+function stepLimb(fromHold, toHold, k, t0, t1, arcH = 0.09, arcDir = null) {
+  if (k <= t0) return { ...fromHold, pos: fromHold.pos.clone(), normal: fromHold.normal.clone(), moving: 0 };
+  if (k >= t1) return { ...toHold, pos: toHold.pos.clone(), normal: toHold.normal.clone(), moving: 0 };
+  const s = smooth((k - t0) / (t1 - t0));
+  const pos = fromHold.pos.clone().lerp(toHold.pos, s);
+  const normal = fromHold.normal.clone().lerp(toHold.normal, s).normalize();
+  const dir = arcDir ? arcDir.clone().normalize() : normal;
+  pos.addScaledVector(dir, Math.sin(Math.PI * s) * arcH);
+  return {
+    pos,
+    normal,
+    grip: 1 - Math.sin(Math.PI * s) * 0.85,
+    surface: s < 0.5 ? fromHold.surface : toHold.surface,
+    moving: Math.sin(Math.PI * s)
+  };
+}
+
+// ---- application state & model binding ------------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+let loaded = null;
+window.__climb = { limbs: [] };
+
+const holdParam = new URLSearchParams(location.search).get('t');
+let t = holdParam === null ? 0 : +holdParam;
+let playing = holdParam === null;
+let speed = 1;
+let last = performance.now();
+
+if (!playing) $('pause').textContent = 'Play';
+
+
+function findPhaseAndK(timeSec, parts) {
+  let rem = THREE.MathUtils.euclideanModulo(timeSec, parts.reduce((s, p) => s + p[1], 0));
+  let idx = 0;
+  while (rem >= parts[idx][1] && idx < parts.length - 1) rem -= parts[idx++][1];
+  return { idx, k: rem / parts[idx][1] };
+}
+
+function timeFromPhaseAndK(idx, k, parts) {
+  let sum = 0;
+  for (let i = 0; i < idx; i++) sum += parts[i][1];
+  return sum + THREE.MathUtils.clamp(k, 0, 0.9999) * parts[idx][1];
+}
+
+function setupRig(gltf) {
+  if (loaded) {
+    scene.remove(loaded.body);
+    loaded.mixer.stopAllAction();
+  }
+  const model = measureAnimal(gltf, 'baboon');
+  paintAnimal(model.root, 'baboon');
+  const { body, inner } = cloneAnimal(model);
+  inner.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  scene.add(body);
+
+  const mixer = new THREE.AnimationMixer(inner);
+  const idle = mixer.clipAction(model.clips.idle);
+  const run = mixer.clipAction(model.clips.walk);
+  idle.play();
+  run.play();
+  const look = makeLook(body, 'baboon');
+
+  const bone = (n) => {
+    let b = null;
+    inner.traverse((o) => { if (!b && o.isBone && (o.name === n || o.name.startsWith(n))) b = o; });
+    if (!b) console.warn('missing bone:', n);
+    return b;
+  };
+
+  const fingerChains = (side, isFront) => {
+    if (isFront) {
+      return [
+        ['Index_1', 'Index_2', 'Index_3'],
+        ['Middle_1', 'Middle_2', 'Middle_3'],
+        ['Ring_1', 'Ring_2', 'Ring_3'],
+        ['Pinky_1', 'Pinky_2', 'Pinky_3']
+      ].map((arr) => arr.map((s) => bone(`macaque_${side}_${s}_bone`)).filter(Boolean));
+    }
+    return [
+      ['Finger2_1', 'Finger2_2', 'Finger2_3'],
+      ['Finger3_1', 'Finger3_2', 'Finger3_3'],
+      ['Finger4_1', 'Finger4_2', 'Finger4_3'],
+      ['Finger5_1', 'Finger5_2', 'Finger5_3']
+    ].map((arr) => arr.map((s) => bone(`macaque_${side}_${s}_bone`)).filter(Boolean));
+  };
+
+  const limbs = [];
+  for (const [side, sx] of [['l', 1], ['r', -1]]) {
+    const fId = side === 'l' ? 'FL' : 'FR';
+    const bId = side === 'l' ? 'BL' : 'BR';
+    limbs.push({
+      id: fId, front: true, sx, side,
+      a: bone(`macaque_${side}_Humerus_bone`),
+      b: bone(`macaque_${side}_Forearm_bone`),
+      end: bone(`macaque_${side}_Hand_bone`),
+      tip: bone(`macaque_${side}_Hand_nub_bone`),
+      scapula: bone(`macaque_${side}_Scapula_bone`),
+      thumb: [bone(`macaque_${side}_Thumb_1_bone`), bone(`macaque_${side}_Thumb_2_bone`)].filter(Boolean),
+      digits: fingerChains(side, true),
+      phaseB: sx > 0 ? 0 : 0.5
+    });
+    limbs.push({
+      id: bId, front: false, sx, side,
+      a: bone(`macaque_${side}_Thigh_bone`),
+      b: bone(`macaque_${side}_Knee_bone`),
+      ankle: bone(`macaque_${side}_Ankle_bone`),
+      end: bone(`macaque_${side}_Foot_bone`),
+      tip: bone(`macaque_${side}_Foot_nub_bone`),
+      thumb: [bone(`macaque_${side}_Finger1_1_bone`), bone(`macaque_${side}_Finger1_2_bone`)].filter(Boolean),
+      digits: fingerChains(side, false),
+      phaseB: sx > 0 ? 0.55 : 0.05
+    });
+  }
+
+  const extras = {
+    pelvis: bone('macaque_Pelvis_bone'),
+    spine: [bone('macaque_Spine1_bone'), bone('macaque_Spine2_bone'), bone('macaque_Spine3_bone')].filter(Boolean),
+    neck: bone('macaque_Neck_bone'),
+    head: bone('macaque_Head_bone'),
+    tail: [1, 2, 3, 4, 5, 6, 7].map((n) => bone(`macaque_Tail_${n}_bone`)).filter(Boolean)
+  };
+
+  // Evaluate idle t=0 to capture rest pelvis X/Z (for root-motion stripping) and rest foot/hand positions
+  run.weight = 0; idle.weight = 1;
+  idle.time = 0; run.time = 0;
+  idle.timeScale = run.timeScale = 0;
+  mixer.update(0);
+  body.position.set(0, 0, 0);
+  body.quaternion.identity();
+  body.updateMatrixWorld(true);
+
+  extras.pelvisRestPos = extras.pelvis ? extras.pelvis.position.clone() : null;
+  for (const l of limbs) {
+    l.rest = body.worldToLocal(l.end.getWorldPosition(v()));
+  }
+
+  // Ground holds when standing at FOOT facing +X (heading = +PI/2)
+  const standQ = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2);
+  const footGroundHolds = {};
+  for (const l of limbs) {
+    const wp = l.rest.clone().applyQuaternion(standQ).add(FOOT);
+    wp.y = 0.02;
+    footGroundHolds[l.id] = { pos: wp, normal: UP.clone(), grip: 0, surface: 'ground' };
+  }
+
+  const posedSet = new Set();
+  for (const l of limbs) {
+    [l.scapula, l.a, l.b, l.ankle, l.end, ...l.thumb, ...l.digits.flat()].forEach((x) => x && posedSet.add(x));
+  }
+  [extras.pelvis, ...extras.spine, extras.neck, extras.head, ...extras.tail].forEach((x) => x && posedSet.add(x));
+  const posed = [...posedSet];
+  const saved = posed.map(() => new THREE.Quaternion());
+
+  loaded = { model, body, inner, mixer, idle, run, look, limbs, extras, posed, saved, hasSaved: false, footGroundHolds };
+  window.__climb.limbs = limbs;
+  const m = pose(t, 0);
+  $('what').textContent = m.name;
+}
+
+function stripPelvisDrift() {
+  const { pelvis, pelvisRestPos } = loaded.extras;
+  if (pelvis && pelvisRestPos) {
+    // Strip baked horizontal root motion from Armature|Run while preserving vertical bounce
+    pelvis.position.x = pelvisRestPos.x;
+    pelvis.position.z = pelvisRestPos.z;
+    pelvis.updateMatrixWorld(true);
+  }
+}
+
+// ---- finger / toe curl + hand/foot alignment to bark or branch ------------------------------------------------------
+function orientAndWrapExtremity(l, hold, weight, surfaceMode) {
+  if (weight <= 1e-4 || !l.end || !l.tip) return;
+  const at = l.end.getWorldPosition(v());
+  const tip = l.tip.getWorldPosition(v());
+  const surfN = hold.normal.clone().normalize();
+  let wantDir;
+
+  if (surfaceMode === 'trunk') {
+    const round = UP.clone().cross(surfN).multiplyScalar(-l.sx).normalize();
+    wantDir = round.multiplyScalar(0.60)
+      .addScaledVector(UP, l.front ? 0.78 : 0.44)
+      .addScaledVector(surfN, -0.22)
+      .normalize();
+  } else if (surfaceMode === 'branch') {
+    const sideWrap = new THREE.Vector3(l.sx * 0.55, -0.62, 0.56).normalize();
+    wantDir = sideWrap.addScaledVector(surfN, -0.22).normalize();
+  } else {
+    wantDir = new THREE.Vector3(1, -0.06, 0).normalize();
+  }
+
+  const targetTip = tip.clone().lerp(at.clone().addScaledVector(wantDir, at.distanceTo(tip)), weight);
+  aim(l.end, at, tip, targetTip);
+
+  const curlStrength = weight * (hold.grip !== undefined ? hold.grip : 1);
+  if (curlStrength > 0.04) {
+    const baseDir = l.tip.getWorldPosition(v()).sub(l.end.getWorldPosition(v())).normalize();
+    const curlAxis = surfN.clone().cross(baseDir);
+    if (curlAxis.lengthSq() > 1e-6) {
+      curlAxis.normalize();
+      const baseAngle = (surfaceMode === 'branch' ? 0.68 : 0.48) * curlStrength;
+      for (const chain of l.digits) {
+        for (let j = 0; j < chain.length; j++) {
+          const factor = j === 0 ? 0.75 : j === 1 ? 1.0 : 0.85;
+          rotateBoneWorld(chain[j], curlAxis, baseAngle * factor);
+        }
+      }
+      if (l.thumb.length) {
+        const thumbAxis = surfN.clone().cross(baseDir).multiplyScalar(-0.45).addScaledVector(UP, l.sx * 0.35);
+        if (thumbAxis.lengthSq() > 1e-6) {
+          thumbAxis.normalize();
+          for (const tb of l.thumb) rotateBoneWorld(tb, thumbAxis, 0.36 * curlStrength);
+        }
+      }
+    }
+  }
+}
+
+// Gravity-driven hanging tail solver
+function poseHangingTail(tailBones, weight, timeSec, swayAmp, downDir, backClearDir) {
+  if (weight <= 1e-4 || !tailBones.length) return;
+  for (let idx = 0; idx < tailBones.length; idx++) {
+    const b = tailBones[idx];
+    const next = tailBones[idx + 1];
+    const frac = idx / Math.max(1, tailBones.length - 1);
+    const sway = Math.sin(timeSec * 1.45 - idx * 0.45) * swayAmp * (0.35 + frac * 0.9);
+    const want = downDir.clone()
+      .addScaledVector(backClearDir, (1 - frac) * 0.55 + 0.10)
+      .add(new THREE.Vector3(sway, 0, sway * 0.5))
+      .normalize();
+
+    const p0 = b.getWorldPosition(v());
+    const p1 = next ? next.getWorldPosition(v()) : new THREE.Vector3(0, 3.5, 0).applyMatrix4(b.matrixWorld);
+    const len = Math.max(1e-4, p0.distanceTo(p1));
+    const goal = p1.clone().lerp(p0.clone().addScaledVector(want, len), weight * (0.48 + 0.52 * frac));
+    pushOut(goal, 0.035);   // tail hangs beside the wood, not through it
+    aim(b, p0, p1, goal);
+  }
+}
+
+// ---- AFTER full pose evaluation -------------------------------------------------------------------------------------
+function poseAfter(tNow) {
+  const { body, mixer, idle, run, look, limbs, extras, posed, saved, footGroundHolds, model } = loaded;
+  const wrapped = THREE.MathUtils.euclideanModulo(tNow, TOTAL_AFTER);
+  let rem = wrapped, i = 0;
+  while (rem >= PARTS_AFTER[i][1] && i < PARTS_AFTER.length - 1) rem -= PARTS_AFTER[i++][1];
+  const k = THREE.MathUtils.clamp(rem / PARTS_AFTER[i][1], 0, 1);
+  const name = PARTS_AFTER[i][0];
+
+  if (loaded.hasSaved) {
+    for (let j = 0; j < posed.length; j++) posed[j].quaternion.copy(saved[j]);
+  }
+
+  let runW = 0;
+  let lookYaw = 0, lookPitch = 0;
+  let bodyP = START.clone(), bodyQ = new THREE.Quaternion();
+  let limbTargets = null;
+  let ikWeight = 0;
+  let minTrunkR = 0;
+  let sitAnchor = 0;   // 0..1: how much the pelvis is pinned onto the branch seat
+  let spineCurl = 0;
+  let spineTwist = 0;
+  let breathVal = 0;
+  let tailCfg = null;
+
+  const mountHolds = {
+    FL: trunkPoint(SIDE + HOLD_BASE.FL.angOff, HOLD_BASE.FL.y0),
+    FR: trunkPoint(SIDE + HOLD_BASE.FR.angOff, HOLD_BASE.FR.y0),
+    BL: trunkPoint(SIDE + HOLD_BASE.BL.angOff, HOLD_BASE.BL.y0),
+    BR: trunkPoint(SIDE + HOLD_BASE.BR.angOff, HOLD_BASE.BR.y0)
+  };
+  for (const id of ['FL', 'FR', 'BL', 'BR']) { mountHolds[id].grip = 1; mountHolds[id].surface = 'trunk'; }
+
+  const topHolds = {
+    FL: trunkPoint(SIDE + HOLD_BASE.FL.angOff, HOLD_BASE.FL.y0 + N_CYCLES * STEP_A),
+    FR: trunkPoint(SIDE + HOLD_BASE.FR.angOff, HOLD_BASE.FR.y0 + N_CYCLES * STEP_A),
+    BL: trunkPoint(SIDE + HOLD_BASE.BL.angOff, HOLD_BASE.BL.y0 + N_CYCLES * STEP_A),
+    BR: trunkPoint(SIDE + HOLD_BASE.BR.angOff, HOLD_BASE.BR.y0 + N_CYCLES * STEP_A)
+  };
+  for (const id of ['FL', 'FR', 'BL', 'BR']) { topHolds[id].grip = 1; topHolds[id].surface = 'trunk'; }
+
+  const mantleFR = { ...branchPoint(-0.46, R + 0.42), grip: 1, surface: 'branch' };
+  const mantleFL = { ...branchPoint(+0.46, R + 0.34), grip: 1, surface: 'branch' };
+  const mantleBRPush = { ...trunkPoint(-0.56, 2.04), grip: 1, surface: 'trunk' };
+  const mantleBLPush = { ...trunkPoint(-1.26, 2.02), grip: 1, surface: 'trunk' };
+
+  if (i === 0) {
+    const st = standing(START.clone().lerp(FOOT, k), Math.PI / 2);
+    bodyP = st.p; bodyQ = st.q;
+    runW = 1 - smooth((k - 0.88) / 0.12);
+    lookPitch = 0.16 * smooth((k - 0.65) / 0.35);
+  } else if (i === 8 || i === 10) {
+    const at = i === 8 ? FOOT : START;
+    const from = i === 8 ? Math.PI / 2 : -Math.PI / 2;
+    const st = standing(at.clone(), from + Math.PI * smooth(k));
+    bodyP = st.p; bodyQ = st.q;
+    runW = 0.85;
+  } else if (i === 9) {
+    const st = standing(FOOT.clone().lerp(START, k), -Math.PI / 2);
+    bodyP = st.p; bodyQ = st.q;
+    runW = 1;
+  } else if (i === 1) {
+    // Getting on: step/lean chest in close so hands actually grip the bark, then hoist hips & step hind feet up
+    const st = standing(FOOT.clone(), Math.PI / 2);
+    const lowPose = heavyTrunkPose(LOW_A, SIDE, 0.20, 0, 0, 0);
+    // Intermediate rearing pose: hips still low over hind feet, chest leaned close enough for hands to grip bark solidly
+    const rearP = new THREE.Vector3(-(R + 0.26), 0.14, 0);
+    const rearQ = st.q.clone().slerp(lowPose.q, 0.52);
+
+    if (k < 0.48) {
+      const u = smooth(k / 0.48);
+      bodyP = st.p.clone().lerp(rearP, u);
+      bodyQ = st.q.clone().slerp(rearQ, u);
+    } else {
+      const u = smooth((k - 0.48) / 0.52);
+      bodyP = rearP.clone().lerp(lowPose.p, u);
+      bodyQ = rearQ.clone().slerp(lowPose.q, u);
+    }
+
+    ikWeight = smooth(k / 0.12);
+    minTrunkR = R + 0.055;
+    lookPitch = 0.18 * smooth(k / 0.35);
+    spineCurl = -0.05 * smooth(k / 0.5);
+    limbTargets = {
+      FL: stepLimb(footGroundHolds.FL, mountHolds.FL, k, 0.06, 0.30, 0.08, new THREE.Vector3(-0.7, 0.7, 0)),
+      FR: stepLimb(footGroundHolds.FR, mountHolds.FR, k, 0.26, 0.48, 0.08, new THREE.Vector3(-0.7, 0.7, 0)),
+      BR: stepLimb(footGroundHolds.BR, mountHolds.BR, k, 0.50, 0.74, 0.09, new THREE.Vector3(-0.85, 0.45, 0)),
+      BL: stepLimb(footGroundHolds.BL, mountHolds.BL, k, 0.74, 0.96, 0.09, new THREE.Vector3(-0.85, 0.45, 0))
+    };
+    tailCfg = {
+      weight: smooth(k / 0.35),
+      swayAmp: 0.08,
+      downDir: new THREE.Vector3(-0.52, -0.85, 0).normalize(),
+      backClearDir: new THREE.Vector3(-1, 0.15, 0).normalize()
+    };
+  } else if (i === 7) {
+    // Getting off: lower hind feet to ground while keeping hands anchored on bark, then step hands down to ground
+    const st = standing(FOOT.clone(), Math.PI / 2);
+    const lowPose = heavyTrunkPose(LOW_A, SIDE, 0.20, 0, 0, 0);
+    const crouchP = new THREE.Vector3(-(R + 0.26), 0.12, 0);
+    const crouchQ = lowPose.q.clone().slerp(st.q, 0.48);
+
+    if (k < 0.52) {
+      const u = smooth(k / 0.52);
+      bodyP = lowPose.p.clone().lerp(crouchP, u);
+      bodyQ = lowPose.q.clone().slerp(crouchQ, u);
+    } else {
+      const u = smooth((k - 0.52) / 0.48);
+      bodyP = crouchP.clone().lerp(st.p, u);
+      bodyQ = crouchQ.clone().slerp(st.q, u);
+    }
+
+    ikWeight = 1 - smooth((k - 0.90) / 0.10);
+    minTrunkR = R + 0.055;
+    lookPitch = 0.06 * (1 - smooth((k - 0.5) / 0.5));
+    lookYaw = 0.28 * (1 - smooth((k - 0.4) / 0.5));
+    spineCurl = -0.04 * (1 - smooth((k - 0.5) / 0.5));
+    limbTargets = {
+      BL: stepLimb(mountHolds.BL, footGroundHolds.BL, k, 0.04, 0.28, 0.09, new THREE.Vector3(-0.85, 0.4, 0)),
+      BR: stepLimb(mountHolds.BR, footGroundHolds.BR, k, 0.26, 0.50, 0.09, new THREE.Vector3(-0.85, 0.4, 0)),
+      FR: stepLimb(mountHolds.FR, footGroundHolds.FR, k, 0.52, 0.76, 0.08, new THREE.Vector3(-0.8, 0.45, 0)),
+      FL: stepLimb(mountHolds.FL, footGroundHolds.FL, k, 0.74, 0.96, 0.08, new THREE.Vector3(-0.8, 0.45, 0))
+    };
+    tailCfg = {
+      weight: 1 - smooth((k - 0.58) / 0.42),
+      swayAmp: 0.08,
+      downDir: new THREE.Vector3(-0.62, -0.78, 0).normalize(),
+      backClearDir: new THREE.Vector3(-1, 0.22, 0).normalize()
+    };
+  } else if (i === 2 || i === 6) {
+    // Climbing up (i=2) or Climbing down (i=6): strictly 1 limb moving, gravity sag/heave, clean bark clearance
+    const dirUp = i === 2;
+    const c = dirUp ? k * N_CYCLES : (1 - k) * N_CYCLES;
+    const u = THREE.MathUtils.euclideanModulo(c, 1);
+
+    const edgeFade = Math.min(1, c * 3) * Math.min(1, (N_CYCLES - c) * 3);
+    const heaveWave = -0.036 * Math.sin(4 * Math.PI * (u - 0.02)) * edgeFade;
+    const yBody = LOW_A + c * STEP_A + heaveWave;
+
+    const swayWave = Math.sin(2 * Math.PI * (u + 0.14)) * edgeFade;
+    const swayRad = swayWave * 0.075;
+    const rollRad = -swayWave * 0.08;
+
+    const pullIn = Math.cos(4 * Math.PI * (u - 0.30)) * edgeFade;
+    const hipPitch = (dirUp ? 0.20 : 0.22) - pullIn * 0.045;
+    const radialPush = -pullIn * 0.015;
+
+    const tp = heavyTrunkPose(yBody, SIDE, hipPitch, swayRad, rollRad, radialPush);
+    bodyP = tp.p; bodyQ = tp.q;
+    ikWeight = 1;
+    minTrunkR = R + 0.055;
+    // Slight negative curl keeps chest & face gently opened away from trunk bark
+    spineCurl = -0.08 + pullIn * 0.03;
+    spineTwist = -swayWave * 0.14;
+    if (dirUp) {
+      lookPitch = 0.18;
+      lookYaw = swayWave * 0.12;
+    } else {
+      // Climbing down: keep face clear of bark and look sideways/down past the shoulder
+      lookPitch = 0.12;
+      lookYaw = 0.44 + swayWave * 0.10;
+    }
+
+    limbTargets = {
+      FL: climbHold('FL', c, dirUp),
+      FR: climbHold('FR', c, dirUp),
+      BL: climbHold('BL', c, dirUp),
+      BR: climbHold('BR', c, dirUp)
+    };
+    tailCfg = {
+      weight: 1,
+      swayAmp: 0.15,
+      downDir: new THREE.Vector3(-0.22, -0.97, 0).normalize(),
+      backClearDir: outward(SIDE + swayRad)
+    };
+  } else if (i === 3) {
+    // Onto the branch: 5-beat heavy mantle with clean chin/chest clearance over the branch wood
+    const sitPose0 = heavySitPose(0, 0);
+    const midP = new THREE.Vector3(-0.14, BRANCH - 0.18, R + 0.28);
+    const midQ = basis(
+      new THREE.Vector3(-0.28, 0.95, 0.08).normalize(),
+      new THREE.Vector3(0.18, 0.12, 0.97).normalize()
+    );
+    const perchP = sitPose0.p.clone().add(new THREE.Vector3(-0.02, +(new URLSearchParams(location.search).get('perch') ?? 0.12), -0.05));   // Claude: was 0.04, legs passed through the branch
+    const perchQ = sitPose0.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.14));
+
+    if (k < 0.42) {
+      const u = smooth(k / 0.42);
+      const ang = THREE.MathUtils.lerp(SIDE, -0.84, u);
+      const p1 = heavyTrunkPose(HIGH_A + 0.08 * u, ang, THREE.MathUtils.lerp(0.20, 0.18, u), 0, -0.06 * u, 0.01 * u);
+      bodyP = p1.p; bodyQ = p1.q;
+    } else if (k < 0.68) {
+      const u = smooth((k - 0.42) / 0.26);
+      const pStart = heavyTrunkPose(HIGH_A + 0.08, -0.84, 0.18, 0, -0.06, 0.01);
+      bodyP = pStart.p.clone().lerp(midP, u);
+      bodyP.y += Math.sin(Math.PI * u) * 0.04;
+      bodyQ = pStart.q.clone().slerp(midQ, u);
+    } else if (k < 0.88) {
+      const u = smooth((k - 0.68) / 0.20);
+      bodyP = midP.clone().lerp(perchP, u);
+      bodyQ = midQ.clone().slerp(perchQ, u);
+    } else {
+      const u = smooth((k - 0.88) / 0.12);
+      bodyP = perchP.clone().lerp(sitPose0.p, u);
+      bodyQ = perchQ.clone().slerp(sitPose0.q, u);
+      sitAnchor = u;
+    }
+
+    const frH = k < 0.80
+      ? stepLimb(topHolds.FR, mantleFR, k, 0.02, 0.24, 0.10, new THREE.Vector3(-0.45, 0.88, 0.15))
+      : stepLimb(mantleFR, SIT_GRIPS.FR, k, 0.82, 0.94, 0.06, UP);
+
+    const flH = k < 0.86
+      ? stepLimb(topHolds.FL, mantleFL, k, 0.22, 0.44, 0.12, new THREE.Vector3(-0.25, 0.92, 0.15))
+      : stepLimb(mantleFL, SIT_GRIPS.FL, k, 0.88, 0.99, 0.06, UP);
+
+    const brH = k < 0.56
+      ? stepLimb(topHolds.BR, mantleBRPush, k, 0.26, 0.44, 0.07)
+      : stepLimb(mantleBRPush, SIT_GRIPS.BR, k, 0.58, 0.75, 0.24, new THREE.Vector3(-0.55, 0.82, 0.15));
+
+    const blH = k < 0.70
+      ? stepLimb(topHolds.BL, mantleBLPush, k, 0.40, 0.56, 0.06)
+      : stepLimb(mantleBLPush, SIT_GRIPS.BL, k, 0.72, 0.88, 0.24, new THREE.Vector3(0.42, 0.88, 0.15));
+
+    limbTargets = { FL: flH, FR: frH, BL: blH, BR: brH };
+    ikWeight = 1;
+    minTrunkR = k < 0.58 ? R + 0.05 : 0;
+    spineCurl = THREE.MathUtils.lerp(-0.08, 0.18, smooth((k - 0.30) / 0.60));
+    lookPitch = THREE.MathUtils.lerp(0.16, 0.02, smooth(k));
+    lookYaw = -0.22 * Math.sin(Math.PI * k);
+    tailCfg = {
+      weight: 1,
+      swayAmp: 0.12,
+      downDir: new THREE.Vector3(-0.26, -0.95, -0.10 * k).normalize(),
+      backClearDir: new THREE.Vector3(-0.92, -0.10, -0.35 * k).normalize()
+    };
+  } else if (i === 4) {
+    // Alive sitting on the branch: breathing, subtle sway, looking around, tail hanging visibly over the near side
+    const sp = heavySitPose(rem, k);
+    bodyP = sp.p; bodyQ = sp.q;
+    breathVal = sp.breath;
+    sitAnchor = 1;
+    ikWeight = 1;
+    spineCurl = 0.18 - sp.breath * 0.025;
+    limbTargets = {
+      FL: { ...SIT_GRIPS.FL, pos: SIT_GRIPS.FL.pos.clone(), normal: SIT_GRIPS.FL.normal.clone() },
+      FR: { ...SIT_GRIPS.FR, pos: SIT_GRIPS.FR.pos.clone(), normal: SIT_GRIPS.FR.normal.clone() },
+      BL: { ...SIT_GRIPS.BL, pos: SIT_GRIPS.BL.pos.clone(), normal: SIT_GRIPS.BL.normal.clone() },
+      BR: { ...SIT_GRIPS.BR, pos: SIT_GRIPS.BR.pos.clone(), normal: SIT_GRIPS.BR.normal.clone() }
+    };
+    const env = Math.sin(Math.PI * k);
+    lookYaw = (0.58 * Math.sin(k * Math.PI * 2.0) + 0.18 * Math.sin(k * Math.PI * 4.0)) * env;
+    lookPitch = (-0.06 + 0.12 * Math.sin(k * Math.PI * 3.0)) * env;
+    spineTwist = lookYaw * 0.18;
+    // Drape tail cleanly off the camera-facing (-X) side of the branch so it hangs down underneath
+    tailCfg = {
+      weight: 1,
+      swayAmp: 0.10,
+      downDir: new THREE.Vector3(-0.24, -0.96, -0.08).normalize(),
+      backClearDir: new THREE.Vector3(-0.82, -0.22, -0.52).normalize()
+    };
+  } else if (i === 5) {
+    // Back to the trunk: controlled reverse climb-off with clean branch/trunk clearance
+    const sitEnd = heavySitPose(PARTS_AFTER[4][1], 1);
+    const endPose = heavyTrunkPose(HIGH_A, SIDE, 0.22, 0, 0, 0);
+    const midP = new THREE.Vector3(-0.15, BRANCH - 0.17, R + 0.26);
+    const midQ = basis(
+      new THREE.Vector3(-0.34, 0.94, 0.06).normalize(),
+      new THREE.Vector3(0.18, 0.14, 0.97).normalize()
+    );
+    const wrapTrunk = heavyTrunkPose(HIGH_A + 0.06, -0.86, 0.20, 0, -0.05, 0.01);
+    sitAnchor = 1 - smooth(k / 0.5);   // rump leaves the seat slowly, legs pass above the branch
+
+    if (k < 0.30) {
+      const u = smooth(k / 0.30);
+      bodyP = sitEnd.p.clone().lerp(midP, u);
+      bodyQ = sitEnd.q.clone().slerp(midQ, u);
+    } else if (k < 0.68) {
+      const u = smooth((k - 0.30) / 0.38);
+      bodyP = midP.clone().lerp(wrapTrunk.p, u);
+      bodyQ = midQ.clone().slerp(wrapTrunk.q, u);
+    } else {
+      const u = smooth((k - 0.68) / 0.32);
+      bodyP = wrapTrunk.p.clone().lerp(endPose.p, u);
+      bodyQ = wrapTrunk.q.clone().slerp(endPose.q, u);
+    }
+
+    const flH = stepLimb(SIT_GRIPS.FL, topHolds.FL, k, 0.04, 0.28, 0.11, new THREE.Vector3(-0.5, 0.6, -0.6));
+    const blH = stepLimb(SIT_GRIPS.BL, topHolds.BL, k, 0.26, 0.50, 0.11, new THREE.Vector3(-0.5, 0.5, -0.5));
+    const brH = stepLimb(SIT_GRIPS.BR, topHolds.BR, k, 0.48, 0.72, 0.10, new THREE.Vector3(-0.6, 0.4, 0.4));
+    const frH = stepLimb(SIT_GRIPS.FR, topHolds.FR, k, 0.70, 0.94, 0.09, new THREE.Vector3(-0.7, 0.5, 0.3));
+
+    limbTargets = { FL: flH, FR: frH, BL: blH, BR: brH };
+    ikWeight = 1;
+    minTrunkR = k > 0.42 ? R + 0.05 : 0;
+    spineCurl = THREE.MathUtils.lerp(0.18, -0.08, smooth((k - 0.25) / 0.65));
+    lookPitch = 0.10 * smooth(k / 0.5);
+    lookYaw = 0.42 * smooth((k - 0.35) / 0.65);
+    tailCfg = {
+      weight: 1,
+      swayAmp: 0.12,
+      downDir: new THREE.Vector3(-0.24, -0.96, -0.08 * (1 - k)).normalize(),
+      backClearDir: new THREE.Vector3(-0.90, -0.15, -0.40 * (1 - k)).normalize()
+    };
+  }
+
+  // Evaluate base animation clips and strip baked horizontal root motion from Run
+  run.weight = runW;
+  idle.weight = 1 - runW;
+  run.time = THREE.MathUtils.euclideanModulo(tNow * walkRate(model, 'baboon', WALK_SPEED), model.clips.walk.duration);
+  idle.time = THREE.MathUtils.euclideanModulo(tNow, model.clips.idle.duration);
+  run.timeScale = idle.timeScale = 0;
+
+  body.position.copy(bodyP);
+  body.quaternion.copy(bodyQ);
+  body.updateMatrixWorld(true);
+
+  stepLook(look, mixer, 0, 0, 0);
+  stripPelvisDrift();
+  if (sitAnchor > 0 && extras.pelvis) {
+    const seat = SIT_SEAT.clone(); seat.x += bodyP.x; seat.y += bodyP.y - (BRANCH - 0.155);
+    body.position.addScaledVector(seat.sub(extras.pelvis.getWorldPosition(v())), sitAnchor);
+    lookPitch -= 0.62 * sitAnchor;   // the upright body tips the head back: bring the gaze level again
+    body.updateMatrixWorld(true);
+  }
+
+  for (let j = 0; j < posed.length; j++) saved[j].copy(posed[j].quaternion);
+  loaded.hasSaved = true;
+
+  // Spine sag/open-chest, breathing, and reach twist BEFORE limb IK
+  if (Math.abs(spineCurl) > 1e-4 || Math.abs(spineTwist) > 1e-4 || Math.abs(breathVal) > 1e-4) {
+    const localX = new THREE.Vector3(1, 0, 0).applyQuaternion(body.quaternion).normalize();
+    const localZ = new THREE.Vector3(0, 0, 1).applyQuaternion(body.quaternion).normalize();
+    const weights = [0.30, 0.35, 0.35];
+    extras.spine.forEach((sb, idx) => {
+      const w = weights[idx] || 0.33;
+      const pitch = spineCurl * w + (idx >= 1 ? breathVal * 0.025 : 0);
+      if (Math.abs(pitch) > 1e-4) rotateBoneWorld(sb, localX, pitch);
+      if (Math.abs(spineTwist) > 1e-4) rotateBoneWorld(sb, localZ, spineTwist * w);
+    });
+  }
+
+  // Head & neck look
+  if (Math.abs(lookYaw) > 1e-4 || Math.abs(lookPitch) > 1e-4) {
+    const localX = new THREE.Vector3(1, 0, 0).applyQuaternion(body.quaternion).normalize();
+    const localY = new THREE.Vector3(0, 1, 0).applyQuaternion(body.quaternion).normalize();
+    if (Math.abs(lookYaw) > 1e-4) {
+      rotateBoneWorld(extras.neck, localY, lookYaw * 0.42);
+      rotateBoneWorld(extras.head, localY, lookYaw * 0.58);
+    }
+    if (Math.abs(lookPitch) > 1e-4) {
+      rotateBoneWorld(extras.neck, localX, -lookPitch * 0.45);
+      rotateBoneWorld(extras.head, localX, -lookPitch * 0.55);
+    }
+  }
+
+  // Solve 4 limbs with two-bone IK + trunk clearance + hand/finger wrap
+  if (ikWeight > 1e-4 && limbTargets) {
+    body.updateMatrixWorld(true);
+    for (const l of limbs) {
+      const hold = limbTargets[l.id];
+      if (!hold) continue;
+      if (l.front && l.scapula) {
+        const localX = new THREE.Vector3(1, 0, 0).applyQuaternion(body.quaternion).normalize();
+        const scapLift = (hold.moving ? hold.moving * 0.09 : 0) + breathVal * 0.03;
+        if (Math.abs(scapLift) > 1e-4) rotateBoneWorld(l.scapula, localX, -scapLift);
+      }
+
+      const poleLocal = l.front
+        ? new THREE.Vector3(l.sx * 0.90, 0.30, -1.0)
+        : new THREE.Vector3(l.sx * 1.15, 0.35, 1.0);
+      const pole = poleLocal.applyQuaternion(body.quaternion).normalize();
+      // sitting: knees point forward along the branch and up, close to the chest (owner: knees stuck out like a frog)
+      if (!l.front && sitAnchor > 0) pole.lerp(new THREE.Vector3(l.sx * KNEE_OUT, 0.7, 1).normalize(), sitAnchor).normalize();
+
+      reach(l, pushOut(hold.pos.clone(), 0.015), pole, ikWeight, minTrunkR);
+      orientAndWrapExtremity(l, hold, ikWeight, hold.surface);
+      keepChainOut([l.end, l.tip], 0.012);
+      for (const chain of l.digits) keepChainOut(chain, 0.008);
+      if (l.thumb.length) keepChainOut(l.thumb, 0.008);
+    }
+  }
+
+  if (tailCfg && extras.tail.length) {
+    poseHangingTail(extras.tail, tailCfg.weight, tNow, tailCfg.swayAmp, tailCfg.downDir, tailCfg.backClearDir);
+  }
+  keepChainOut(extras.tail, 0.035);   // also on the ground, when it turns beside the trunk
+  // Claude 2026-12-03 (owner: 'his head is always looking up'): steer where the face points. Measured as the angle of the
+  // eyes-to-snout line above level; walking on the ground reads about -50 (the snout hangs below the eyes), so -50 = looking
+  // ahead. Climbing it pointed at the sky (+48), also while climbing down. Targets: up the trunk a little while climbing up,
+  // down the trunk while climbing down, ahead while sitting; blended in and out on the ground.
+  {
+    const FACE = { up: -20, down: -78, sit: -50 };
+    let ft = 0, fw = 0;
+    if (i === 1) { ft = FACE.up; fw = smooth(k); }
+    else if (i === 2) { ft = FACE.up; fw = 1; }
+    else if (i === 3) { ft = THREE.MathUtils.lerp(FACE.up, FACE.sit, smooth(k)); fw = 1; }
+    else if (i === 4) { ft = FACE.sit + 8 * Math.sin(k * Math.PI * 3) * Math.sin(k * Math.PI); fw = 1; }
+    else if (i === 5) { ft = THREE.MathUtils.lerp(FACE.sit, FACE.down, smooth(k)); fw = 1; }
+    else if (i === 6) { ft = FACE.down; fw = 1; }
+    else if (i === 7) { ft = FACE.down; fw = 1 - smooth(k); }
+    if (fw > 1e-3) {
+      if (!loaded.face) {
+        const f = {}; loaded.inner.traverse((o) => { if (/^macaque_(l_Eye|r_Eye|Snout_nub)_bone$/.test(o.name)) f[o.name] = o; });
+        loaded.face = [f.macaque_l_Eye_bone, f.macaque_r_Eye_bone, f.macaque_Snout_nub_bone];
+      }
+      const [le, re, sn] = loaded.face;
+      if (le && re && sn) {
+        const eyes = le.getWorldPosition(v()).add(re.getWorldPosition(v())).multiplyScalar(0.5);
+        const dir = sn.getWorldPosition(v()).sub(eyes).normalize();
+        const axis = dir.clone().cross(UP);
+        if (axis.lengthSq() > 1e-6) {
+          axis.normalize();
+          const now = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));
+          const turn = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(ft) - now, -1.4, 1.4) * fw;
+          rotateBoneWorld(extras.neck, axis, turn * 0.4);
+          rotateBoneWorld(extras.head, axis, turn * 0.6);
+        }
+      }
+    }
+    // Owner 2026-12-03: 'face is staring forward always, not realistic, they should be looking sideways'. While climbing the
+    // head turns to one side, holds, turns to the other, now and then glances back near the middle. Turned about the body's
+    // long axis (local Z points up the trunk while climbing). Times in seconds of the whole loop, so it never repeats per step.
+    let yw = 0;
+    if (i === 2 || i === 6) yw = 1;
+    else if (i === 1) yw = smooth((k - 0.5) / 0.5);
+    else if (i === 7) yw = 1 - smooth(k / 0.5);
+    else if (i === 3) yw = 1 - smooth(k / 0.4);
+    else if (i === 5) yw = smooth((k - 0.6) / 0.4);
+    if (yw > 1e-3) {
+      const SIDE_LOOKS = [60, 60, -55, -55, 20, -65, -65, 50, -25];   // degrees, + = its left
+      const HOLD = 1.4, n = SIDE_LOOKS.length;
+      const s = tNow / HOLD, a = Math.floor(s), f = s - a;
+      const from = SIDE_LOOKS[((a % n) + n) % n], to = SIDE_LOOKS[(((a + 1) % n) + n) % n];
+      const deg = THREE.MathUtils.lerp(from, to, smooth((f - 0.62) / 0.38));
+      const ax = new THREE.Vector3(0, 0, 1).applyQuaternion(body.quaternion).normalize();
+      const turn = THREE.MathUtils.degToRad(deg) * yw;
+      rotateBoneWorld(extras.neck, ax, turn * 0.45);
+      rotateBoneWorld(extras.head, ax, turn * 0.55);
+    }  }
+
+  return { i, k, name, p: bodyP, q: bodyQ, run: runW, climb: ikWeight, sit: i === 4 ? 1 : 0 };
+}
+
+function pose(tNow) { return loaded ? poseAfter(tNow) : { name: 'Loading' }; }
+
+setupRig(await new GLTFLoader().loadAsync('assets/savanna-animals/baboon.glb'));
+
+$('pause').onclick = () => { playing = !playing; $('pause').textContent = playing ? 'Pause' : 'Play'; };
+$('speed').onclick = () => { speed = speed === 1 ? 0.35 : 1; $('speed').textContent = speed === 1 ? 'Speed 1x' : 'Slow'; };
+$('again').onclick = () => { t = 0; };
+
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  if (playing) t += dt * speed;
+  $('what').textContent = pose(t).name;
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+Object.assign(window.__climb, {
+  set(x) { t = x; playing = false; $('pause').textContent = 'Play'; const m = pose(t); $('what').textContent = m.name; renderer.render(scene, camera); return m.name; },
+  PARTS: PARTS_AFTER, pose, camera, controls
+});
+</script>
+</body>
+</html>

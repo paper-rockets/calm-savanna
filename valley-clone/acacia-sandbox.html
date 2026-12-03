@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Acacia sandbox</title>
+<!-- Tree-only test page (owner 2026-11-16: "make a sandbox only for the tree"): one Savanna painted umbrella acacia
+     (js/infinite/fluffy-acacia.js) drawn exactly as the game draws it (fluffy-trees.js material, game tone curve, sun
+     and sky light, painted bark), on gold ground under the Contemplation sky. Turn it with the mouse / one finger,
+     zoom with the wheel / two fingers. Settings: which tree, detail level, leaf picture, tree style, shape numbers.
+     Address switches: ?acacialeaf=birch|style|toon (leaf picture), &seed=N, &lod=0..4 -->
+<style>
+  :root { --panel: #1d2630; --line: #3a4a58; --text: #eef3f6; --muted: #9fb0bd; --accent: #e0b23a; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1cb9fa; font: 15px system-ui, sans-serif; color: var(--text); }
+  #view { position: fixed; inset: 0; touch-action: none; }
+  #stats { position: fixed; left: 10px; top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+  #open { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 20px; font-size: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  #panel { position: fixed; right: 0; top: 0; bottom: 0; width: 300px; background: var(--panel); border-left: 1px solid var(--line); padding: 14px; box-sizing: border-box; overflow-y: auto; }
+  #panel h3 { margin: 4px 0 10px; font-size: 16px; }
+  label { display: block; margin: 10px 0 2px; color: var(--muted); font-size: 13px; }
+  label .v { float: right; color: var(--text); }
+  input[type=range] { width: 100%; height: 32px; accent-color: var(--accent); }
+  select { width: 100%; min-height: 40px; background: #121a21; color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 15px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row button { flex: 1 1 auto; min-height: 40px; min-width: 44px; border-radius: 6px; border: 1px solid var(--line); background: #121a21; color: var(--text); font-size: 15px; }
+  .row button.on { background: var(--accent); color: #1d2630; border-color: var(--accent); }
+  #close { display: none; }
+  @media (min-width: 768px) { #open { display: none; } }
+  @media (max-width: 767px) {
+    #panel { top: auto; left: 0; width: auto; max-height: 62vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; transform: translateY(100%); transition: transform .2s; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    #panel.open { transform: none; }
+    #close { display: block; width: 100%; min-height: 44px; margin-top: 12px; border-radius: 8px; border: 1px solid var(--line); background: #121a21; color: var(--text); font-size: 16px; }
+  }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="view"></div>
+<div id="stats">loading</div>
+<button id="open">Settings</button>
+<div id="panel">
+  <h3>Savanna trees</h3>
+  <label>Type</label><div class="row" id="kinds"></div>
+  <label>Tree</label><div class="row" id="seeds"></div>
+  <label>Detail level</label><div class="row" id="lods"></div>
+  <label>Leaf picture</label><div class="row" id="leaves"></div>
+  <label>Tree style</label><select id="style"></select>
+  <label>Crown width <span class="v" id="v-reach"></span></label><input id="reach" type="range" min="0.7" max="1.4" step="0.02">
+  <label>Crown thickness <span class="v" id="v-crown"></span></label><input id="crown" type="range" min="0.6" max="1.8" step="0.05">
+  <label>Trunk thickness (m) <span class="v" id="v-trunk"></span></label><input id="trunk" type="range" min="0.4" max="1.1" step="0.02">
+  <label>Split height <span class="v" id="v-forkAt"></span></label><input id="forkAt" type="range" min="0.2" max="0.55" step="0.01">
+  <label>Limb thickness <span class="v" id="v-limb"></span></label><input id="limb" type="range" min="0.5" max="1" step="0.02">
+  <label>Twigs per limb <span class="v" id="v-twigs"></span></label><input id="twigs" type="range" min="0" max="5" step="1">
+  <label>Leaves close up <span class="v" id="v-near"></span></label><input id="near" type="range" min="800" max="6000" step="100">
+  <label>Leaf size <span class="v" id="v-cardSize"></span></label><input id="cardSize" type="range" min="0.6" max="1.6" step="0.05">
+  <label>Sun height <span class="v" id="v-sun"></span></label><input id="sun" type="range" min="10" max="80" step="1" value="42">
+  <button id="close">Close</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadFluffy, fluffyTree, fluffyMaterial, setFluffySun, setFluffyStyle, fluffyStyle, TREE_STYLES, VALLEY_TREE_LIGHT } from './js/infinite/fluffy-trees.js';
+import { ACACIA, ACACIA_TUNE, clearAcaciaPlans, paintAcaciaBark } from './js/infinite/fluffy-acacia.js';
+import { loadAcaciaModel, ACACIA_MODEL_TUNE } from './js/infinite/acacia-model.js';
+import { BAOBABS, BAOBAB_TUNE, loadBaobabModels, clearBaobabPlans } from './js/infinite/fluffy-baobab.js';
+
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const phone = matchMedia('(max-width: 767px)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.5 : 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+// the game's tone curve (main.js): ACES with 15 % more colour after it
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return clamp( mix( vec3( l ), c, 1.15 ), 0.0, 1.0 ); }');
+renderer.toneMapping = THREE.CustomToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('view').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+{ // Savanna painted / Contemplation sky colours
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#03a6f4'); gr.addColorStop(0.6, '#1cb9fa'); gr.addColorStop(1, '#43d6fb'); g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace;
+}
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
+scene.add(new THREE.HemisphereLight('#e4f1ff', '#7f8a58', 0.9));
+const sun = new THREE.DirectionalLight('#fff3dc', 2.0); scene.add(sun, sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 120 });
+sun.shadow.bias = -0.0005;
+setFluffySun(sun);
+VALLEY_TREE_LIGHT.value = 1;   // the game's tree light on the painted islands (valley-look.js)
+const ground = new THREE.Mesh(new THREE.CircleGeometry(400, 64).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#e0a830' }));
+ground.receiveShadow = true; scene.add(ground);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 2; controls.maxDistance = 300; controls.maxPolarAngle = Math.PI * 0.495;
+
+await loadFluffy();
+if (q.get('wood') !== 'code') console.log('acacia model', JSON.stringify(await loadAcaciaModel()));   // ?wood=code = the code-built wood
+await loadBaobabModels();
+const KINDS = [ACACIA, ...Object.keys(BAOBABS)];
+let kind = Math.max(0, KINDS.indexOf(q.get('tree') || ACACIA));
+const matOf = (name) => { const m = fluffyMaterial(name); paintAcaciaBark(m); return m; };
+
+let seed = +(q.get('seed') || 0), lod = +(q.get('lod') || 0), tree = null, levels = null;
+function rebuild(keepCamera = true) {
+  clearAcaciaPlans(); clearBaobabPlans();
+  const name = KINDS[kind], mat = matOf(name), depth = mat.userData.fluffyDepth;
+  if (levels) new Set(levels).forEach(g => g.dispose());
+  levels = fluffyTree(name, 11 + seed, name === ACACIA ? ACACIA_TUNE.height : BAOBAB_TUNE.height[BAOBABS[name]], 1);   // as tree-shapes.js builds it for the game
+  if (!tree) { tree = new THREE.Mesh(levels[lod], mat); tree.castShadow = true; tree.receiveShadow = true; if (depth) tree.customDepthMaterial = depth; scene.add(tree); }
+  tree.geometry = levels[lod]; tree.material = mat; if (depth) tree.customDepthMaterial = depth;
+  const b = levels[0].boundingBox, w = b.max.x - b.min.x;
+  $('stats').textContent = `${['Near', 'Between', 'Middle', 'Far', 'Horizon'][lod]}: ${levels[lod].index.count / 3} triangles | ${w.toFixed(1)} m wide, ${b.max.y.toFixed(1)} m tall`;
+  if (!keepCamera) {
+    controls.target.set(0, b.max.y * 0.5, 0);
+    camera.position.set(w * 0.75, b.max.y * 0.35, w * (phone ? 2.1 : 1.1));
+  }
+}
+
+// ---- settings ----
+const buttons = (box, labels, get, set) => {
+  labels.forEach((t, i) => { const bt = document.createElement('button'); bt.textContent = t; bt.onclick = () => { set(i); paint(); }; box.appendChild(bt); });
+  const paint = () => [...box.children].forEach((bt, i) => bt.classList.toggle('on', i === get()));
+  paint();
+};
+buttons($('kinds'), ['Acacia', 'Baobab A', 'Baobab B', 'Baobab C', 'Baobab D'], () => kind, i => { kind = i; rebuild(false); });
+buttons($('seeds'), ['1', '2', '3', '4', '5', '6'], () => seed, i => { seed = i; rebuild(); });
+buttons($('lods'), ['Near', 'Between', 'Middle', 'Far', 'Horizon'], () => lod, i => { lod = i; rebuild(); });
+const LEAVES = [['Birch', 'birch'], ['Style', 'style'], ['Toon', 'toon']], leafNow = q.get('acacialeaf') || 'birch';
+buttons($('leaves'), LEAVES.map(l => l[0]), () => LEAVES.findIndex(l => l[1] === leafNow), i => { q.set('acacialeaf', LEAVES[i][1]); location.search = q.toString(); });
+$('style').innerHTML = TREE_STYLES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+$('style').value = String(fluffyStyle());
+$('style').onchange = () => setFluffyStyle(+$('style').value);
+const slider = (id, get, set, fmt = v => v) => {
+  const el = $(id); el.value = get(); $('v-' + id).textContent = fmt(+el.value);
+  el.oninput = () => { $('v-' + id).textContent = fmt(+el.value); };
+  el.onchange = () => { set(+el.value); rebuild(); };
+};
+for (const k of ['reach', 'crown', 'trunk', 'forkAt', 'limb', 'twigs', 'cardSize']) slider(k, () => ACACIA_TUNE[k], v => { ACACIA_TUNE[k] = v; });
+slider('near', () => ACACIA_TUNE.cards[0], v => { ACACIA_TUNE.cards[0] = v; });
+const placeSun = () => { const e = +$('sun').value * Math.PI / 180, a = 2.2; sun.position.set(Math.cos(e) * Math.cos(a) * 60, Math.sin(e) * 60, Math.cos(e) * Math.sin(a) * 60); $('v-sun').textContent = $('sun').value + ' deg'; };
+$('sun').oninput = placeSun; placeSun();
+$('open').onclick = () => $('panel').classList.add('open');
+$('close').onclick = () => $('panel').classList.remove('open');
+
+rebuild(false);
+function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+let frames = 0, t0 = performance.now(), fps = 0;
+renderer.setAnimationLoop(() => {
+  controls.update(); renderer.render(scene, camera);
+  frames++; const now = performance.now();
+  if (now - t0 > 1000) { fps = Math.round(frames * 1000 / (now - t0)); frames = 0; t0 = now; $('stats').dataset.fps = fps; $('stats').textContent = $('stats').textContent.replace(/ \| \d+ FPS$/, '') + ` | ${fps} FPS`; }
+});
+window.__sandbox = { camera, controls, rebuild, ACACIA_TUNE, THREE, get tree() { return tree; }, setLod: i => { lod = i; rebuild(); } };
+window.__ready = true;
+</script>
+</body></html>

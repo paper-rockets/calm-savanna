@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Savanna Sounds</title>
+<!-- Sound sandbox (owner 2026-11-17): every file in assets/sounds/, grouped by animal (with its 3D model) and by kind
+     (wind, grass, background). Play each one, untick Keep for the ones you don't want, press Apply: unticked files are
+     MOVED to assets/sounds/removed/ (serve.py /save/sound-review), never deleted; ticking a removed one moves it back. -->
+<style>
+  :root { --bg: #f4efe4; --card: #fffdf8; --ink: #2b2620; --soft: #6f665a; --line: #d9cfbd; --accent: #b8681f; --off: #efe6d6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--ink); color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; flex: 1 1 auto; white-space: nowrap; }
+  header .count { font-size: 13px; color: #d8cdb8; white-space: nowrap; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  #apply { background: var(--accent); color: #fff; border-color: var(--accent); padding: 10px 16px; min-height: 44px; white-space: nowrap; }
+  #apply:disabled { opacity: .5; cursor: default; }
+  main { padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; max-width: 1500px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .card h2 { margin: 0; padding: 10px 14px; font-size: 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
+  .card h2 small { color: var(--soft); font-weight: 400; white-space: nowrap; }
+  .card canvas { display: block; width: 100%; height: 170px; background: #cfe3ef; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border-top: 1px solid var(--off); }
+  .row:first-of-type { border-top: 0; }
+  .row.gone { background: var(--off); }
+  .row.gone .name { text-decoration: line-through; color: var(--soft); }
+  .play { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; padding: 0; }
+  .play svg { width: 18px; height: 18px; fill: var(--ink); }
+  .play.on { background: var(--ink); }
+  .play.on svg { fill: #fff; }
+  .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .len { color: var(--soft); font-size: 13px; white-space: nowrap; }
+  label.keep { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; cursor: pointer; white-space: nowrap; font-size: 14px; }
+  label.keep input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .note { padding: 8px 14px 12px; color: var(--soft); font-size: 13px; }
+  #msg { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; display: none; z-index: 9; max-width: calc(100% - 32px); }
+  @media (max-width: 420px) { main { padding: 12px; grid-template-columns: 1fr; } header h1 { font-size: 16px; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><h1>Savanna sounds</h1><span class="count" id="count"></span><button id="apply" disabled>Apply</button></header>
+<main id="main"></main>
+<div id="msg"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const DIR = 'assets/sounds/';
+// group: title, which files (by name start), the 3D model in the game (if any), a note
+const GROUPS = [
+  ['Zebra', /^zebra_/, 'zebra', 'In the game'],
+  ['Elephant', /^elephant_/, 'elephant_b', 'In the game'],
+  ['Giraffe', /^giraffe_/, 'giraffe_motions', 'In the game'],
+  ['Rhino', /^rhino_/, 'rhino_walk', 'In the game'],
+  ['Lion', /^lion_(?!cub)/, 'lion_a', 'In the game'],
+  ['Lion cub', /^lion_cub_/, 'lion_baby', 'In the game'],
+  ['Gazelle', /^gazelle_/, null, 'Not in the game yet'],
+  ['Bird flock', /^flock_/, null, 'Not in the game yet'],
+  ['Warthog', /^warthog_/, null, 'Not in the game yet'],
+  ['Ostrich', /^ostrich_/, null, 'Not in the game yet'],
+  ['Hippo', /^hippo_/, null, 'Not in the game yet'],
+  ['Flamingo', /^flamingo_/, null, 'Not in the game yet'],
+  ['Baboon', /^monkey_/, null, 'Not in the game yet'],
+  ['Ducks', /^duck_/, null, 'Not in the game yet'],
+  ['Wind', /^wind_/, null, 'Plays in the game'],
+  ['Grass', /^grass_/, null, 'Plays in the game'],
+  ['Background', /^(savanna_|cicadas_|birds_)/, null, 'Plays in the game'],
+  ['Other', /.*/, null, ''],
+];
+
+const msg = (t) => { const m = document.getElementById('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', 3000); };
+async function list(dir) {
+  try { const r = await fetch(dir, { cache: 'no-store' }); if (!r.ok) return []; return [...(await r.text()).matchAll(/href="([^"?#/]+\.mp3)"/gi)].map((m) => decodeURIComponent(m[1])); }
+  catch { return []; }
+}
+
+// ---- playing: one sound at a time ----
+let playing = null;
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg>', STOP = '<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6Z"/></svg>';
+function stop() { if (playing) { playing.audio.pause(); playing.btn.classList.remove('on'); playing.btn.innerHTML = PLAY; playing = null; } }
+function play(btn, url) {
+  const same = playing && playing.btn === btn; stop(); if (same) return;
+  const audio = new Audio(url); audio.play().catch(() => msg('Could not play ' + url));
+  audio.onended = stop; btn.classList.add('on'); btn.innerHTML = STOP; playing = { audio, btn };
+}
+
+// ---- the page ----
+const state = new Map();   // file -> { gone: in removed/ now, keep: ticked }
+async function build() {
+  const [live, gone] = await Promise.all([list(DIR), list(DIR + 'removed/')]);
+  state.clear();
+  for (const f of live) state.set(f, { gone: false, keep: true });
+  for (const f of gone) if (!state.has(f)) state.set(f, { gone: true, keep: false });
+  const files = [...state.keys()].sort();
+  const main = document.getElementById('main'); main.innerHTML = ''; stop();
+  const used = new Set();
+  for (const [title, re, model, note] of GROUPS) {
+    const mine = files.filter((f) => !used.has(f) && re.test(f));
+    if (!mine.length) continue;
+    mine.forEach((f) => used.add(f));
+    const card = document.createElement('section'); card.className = 'card';
+    card.innerHTML = `<h2>${title}<small>${note}</small></h2>`;
+    if (model) { const c = document.createElement('canvas'); card.appendChild(c); showModel(c, model); }
+    for (const f of mine) {
+      const s = state.get(f), row = document.createElement('div');
+      row.className = 'row' + (s.gone ? ' gone' : '');
+      const url = (s.gone ? DIR + 'removed/' : DIR) + f;
+      row.innerHTML = `<button class="play" aria-label="Play ${f}">${PLAY}</button><span class="name" title="${f}">${f.replace(/\.mp3$/, '')}</span><span class="len"></span><label class="keep"><input type="checkbox" ${s.keep ? 'checked' : ''}>Keep</label>`;
+      row.querySelector('.play').onclick = (e) => play(e.currentTarget, url);
+      row.querySelector('input').onchange = (e) => { s.keep = e.target.checked; row.classList.toggle('gone', !s.keep); refresh(); };
+      const a = new Audio(); a.preload = 'metadata'; a.src = url; a.onloadedmetadata = () => { row.querySelector('.len').textContent = a.duration.toFixed(1) + ' s'; };
+      card.appendChild(row);
+    }
+    if (model === null && note === 'Not in the game yet') { const n = document.createElement('div'); n.className = 'note'; n.textContent = 'These play once this animal is added to the savanna.'; card.appendChild(n); }
+    main.appendChild(card);
+  }
+  refresh();
+}
+function changes() {
+  const remove = [], restore = [];
+  for (const [f, s] of state) { if (!s.gone && !s.keep) remove.push(f); if (s.gone && s.keep) restore.push(f); }
+  return { remove, restore };
+}
+function refresh() {
+  const { remove, restore } = changes(), kept = [...state.values()].filter((s) => s.keep).length;
+  document.getElementById('count').textContent = `${kept} kept of ${state.size}`;
+  const b = document.getElementById('apply');
+  b.disabled = !remove.length && !restore.length;
+  b.textContent = b.disabled ? 'Apply' : `Apply (${remove.length ? 'remove ' + remove.length : ''}${remove.length && restore.length ? ', ' : ''}${restore.length ? 'bring back ' + restore.length : ''})`;
+}
+document.getElementById('apply').onclick = async () => {
+  const body = JSON.stringify(changes());
+  try {
+    const r = await fetch('/save/sound-review', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    if (!r.ok) throw new Error(r.status);
+    const { moved } = await r.json();
+    msg(`Done: ${moved.length} file${moved.length === 1 ? '' : 's'} moved. Removed ones are in assets/sounds/removed/.`);
+    build();
+  } catch (e) { msg('Could not save (' + e.message + '). Is the game server running?'); }
+};
+
+// ---- 3D animals: one small view per card, walking on the spot ----
+const loader = new GLTFLoader(), views = [];
+function showModel(canvas, kind) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe3ef');
+  scene.add(new THREE.HemisphereLight('#ffffff', '#b59a6a', 2.2));
+  const sun = new THREE.DirectionalLight('#fff2dc', 2); sun.position.set(3, 5, 4); scene.add(sun);
+  const cam = new THREE.PerspectiveCamera(35, 2, 0.1, 100);
+  const v = { renderer, scene, cam, canvas, mixer: null, root: null };
+  views.push(v);
+  loader.load('assets/savanna-animals/' + kind + '.glb', (g) => {
+    const root = g.scene; root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const s = 2 / Math.max(size.x, size.y, size.z);
+    root.scale.setScalar(s); root.position.set(-c.x * s, -box.min.y * s, -c.z * s);
+    const turn = new THREE.Group(); turn.add(root); scene.add(turn); v.root = turn;
+    const clip = g.animations.find((a) => /walk/i.test(a.name)) || g.animations[0];
+    if (clip) { v.mixer = new THREE.AnimationMixer(root); v.mixer.clipAction(clip).play(); }
+    cam.position.set(2.6, 1.4, 2.6); cam.lookAt(0, size.y * s * 0.45, 0);
+  }, undefined, () => { canvas.remove(); });
+}
+let lastT = performance.now();
+renderer_loop();
+function renderer_loop() {
+  requestAnimationFrame(renderer_loop);
+  const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  for (const v of views) {
+    if (!v.canvas.isConnected) continue;
+    const r = v.canvas.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) continue;   // off screen: skip
+    const w = Math.round(r.width), h = Math.round(r.height);
+    if (v.canvas.width !== Math.round(w * v.renderer.getPixelRatio())) { v.renderer.setSize(w, h, false); v.cam.aspect = w / h; v.cam.updateProjectionMatrix(); }
+    if (v.mixer) v.mixer.update(dt);
+    if (v.root) v.root.rotation.y += dt * 0.4;
+    v.renderer.render(v.scene, v.cam);
+  }
+}
+build();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+ "walk": {
+  "stride": 1,
+  "knee": 1,
+  "stanceKnee": 1,
+  "footRoll": 1,
+  "armSwing": 1,
+  "elbow": 1,
+  "wrist": 1,
+  "hipSway": 1,
+  "twist": 1,
+  "bounce": 1
+ },
+ "joints": {
+  "3d+farmer+character": {
+   "ankle": {
+    "out": -0.2,
+    "up": -7,
+    "fwd": -1.6
+   },
+   "toe": {
+    "out": 1.2,
+    "up": -2,
+    "fwd": -0.2
+   },
+   "knee": {
+    "out": -0.2,
+    "up": -2.4,
+    "fwd": -2.2
+   },
+   "hip": {
+    "out": 1.6,
+    "up": -8,
+    "fwd": -1.4
+   },
+   "shoulder": {
+    "out": 1.2,
+    "up": 0.4,
+    "fwd": -0.4
+   },
+   "wrist": {
+    "out": -1,
+    "up": 0,
+    "fwd": -0.4
+   },
+   "elbow": {
+    "out": -1.2,
+    "up": -1,
+    "fwd": 2.4
+   }
+  }
+ }
+}

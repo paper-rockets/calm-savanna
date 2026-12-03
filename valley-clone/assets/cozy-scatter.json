@@ -1,0 +1,11 @@
+{
+  "notes": "Optional original/user-owned models. Drop GLBs in assets/cozy-props and set url (relative to this manifest), height in metres. Null slots draw simple markers. Do not ship unlicensed reference art.",
+  "models": {
+    "pot": { "url": null, "height": 0.6 },
+    "basket": { "url": null, "height": 0.45 },
+    "chicken": { "url": null, "height": 0.45 },
+    "goat": { "url": null, "height": 1.0 },
+    "sheep": { "url": null, "height": 0.85 },
+    "gull": { "url": null, "height": 0.35 }
+  }
+}

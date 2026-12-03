@@ -1,0 +1,162 @@
+[
+  {
+    "file": "low/cotton_901.glb",
+    "triangles": 7632,
+    "bytes": 328932
+  },
+  {
+    "file": "low/cotton_902.glb",
+    "triangles": 7632,
+    "bytes": 328936
+  },
+  {
+    "file": "low/baobab_1200.glb",
+    "triangles": 2371,
+    "bytes": 255788
+  },
+  {
+    "file": "low/baobab_1237.glb",
+    "triangles": 2371,
+    "bytes": 255536
+  },
+  {
+    "file": "low/slender_1274.glb",
+    "triangles": 2147,
+    "bytes": 230724
+  },
+  {
+    "file": "low/bare_1311.glb",
+    "triangles": 814,
+    "bytes": 37776
+  },
+  {
+    "file": "low/bare_1348.glb",
+    "triangles": 814,
+    "bytes": 37420
+  },
+  {
+    "file": "low/acacia_1385.glb",
+    "triangles": 1779,
+    "bytes": 182576
+  },
+  {
+    "file": "low/acacia_1422.glb",
+    "triangles": 1779,
+    "bytes": 182756
+  },
+  {
+    "file": "low/shrub_1459.glb",
+    "triangles": 524,
+    "bytes": 57032
+  },
+  {
+    "file": "low/shrub_1496.glb",
+    "triangles": 524,
+    "bytes": 57036
+  },
+  {
+    "file": "low/grass_1533.glb",
+    "triangles": 264,
+    "bytes": 26812
+  },
+  {
+    "file": "low/grass_1570.glb",
+    "triangles": 264,
+    "bytes": 26812
+  },
+  {
+    "file": "low/aloe_1607.glb",
+    "triangles": 105,
+    "bytes": 10984
+  },
+  {
+    "file": "jungle_mediterranean/low/jungle_broad_3101.glb",
+    "triangles": 1100,
+    "bytes": 78988
+  },
+  {
+    "file": "jungle_mediterranean/low/jungle_broad_3120.glb",
+    "triangles": 1100,
+    "bytes": 78988
+  },
+  {
+    "file": "jungle_mediterranean/low/jungle_emergent_3201.glb",
+    "triangles": 1512,
+    "bytes": 111776
+  },
+  {
+    "file": "jungle_mediterranean/low/jungle_emergent_3220.glb",
+    "triangles": 1512,
+    "bytes": 111780
+  },
+  {
+    "file": "jungle_mediterranean/low/strangler_fig_3301.glb",
+    "triangles": 1396,
+    "bytes": 87824
+  },
+  {
+    "file": "jungle_mediterranean/low/strangler_fig_3320.glb",
+    "triangles": 1396,
+    "bytes": 87748
+  },
+  {
+    "file": "jungle_mediterranean/low/banana_3401.glb",
+    "triangles": 762,
+    "bytes": 36592
+  },
+  {
+    "file": "jungle_mediterranean/low/banana_3420.glb",
+    "triangles": 762,
+    "bytes": 36592
+  },
+  {
+    "file": "jungle_mediterranean/low/fern_3501.glb",
+    "triangles": 944,
+    "bytes": 71632
+  },
+  {
+    "file": "jungle_mediterranean/low/fern_3520.glb",
+    "triangles": 944,
+    "bytes": 71632
+  },
+  {
+    "file": "jungle_mediterranean/low/fan_palm_3601.glb",
+    "triangles": 860,
+    "bytes": 51500
+  },
+  {
+    "file": "jungle_mediterranean/low/fan_palm_3620.glb",
+    "triangles": 860,
+    "bytes": 51500
+  },
+  {
+    "file": "jungle_mediterranean/low/fan_palm_cluster_3701.glb",
+    "triangles": 2580,
+    "bytes": 152128
+  },
+  {
+    "file": "jungle_mediterranean/low/fan_palm_cluster_3720.glb",
+    "triangles": 2580,
+    "bytes": 152128
+  },
+  {
+    "file": "jungle_mediterranean/low/cypress_3801.glb",
+    "triangles": 368,
+    "bytes": 23864
+  },
+  {
+    "file": "jungle_mediterranean/low/cypress_3820.glb",
+    "triangles": 368,
+    "bytes": 24308
+  },
+  {
+    "file": "jungle_mediterranean/low/coconut_3901.glb",
+    "triangles": 2460,
+    "bytes": 137708
+  },
+  {
+    "file": "jungle_mediterranean/low/coconut_3920.glb",
+    "triangles": 2540,
+    "bytes": 139700
+  }
+]

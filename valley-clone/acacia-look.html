@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acacia look</title>
+<!-- Test page: one or two acacia models side by side, drawn with the game's tree paint (MeshToonMaterial, vertex
+     colours, toon steps from js/toon.js), Savanna painted sky colour and gold ground. ?glb=a,b (paths under assets/savanna/) -->
+<style>html,body{margin:0;height:100%;background:#43d6fb;overflow:hidden}canvas{display:block}#t{position:fixed;left:8px;top:6px;font:14px sans-serif;color:#123;background:#fff;padding:3px 6px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body><div id="t">loading</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { toonGradient } from './js/toon.js';
+const q = new URLSearchParams(location.search);
+const files = (q.get('glb') || 'painted/acacia_1').split(',');
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256;
+{ const g = sky.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#03a6f4'); gr.addColorStop(.6, '#1cb9fa'); gr.addColorStop(1, '#43d6fb'); g.fillStyle = gr; g.fillRect(0, 0, 2, 256); }
+scene.background = new THREE.CanvasTexture(sky); scene.background.colorSpace = THREE.SRGBColorSpace;
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x8a6a2a, 1.4));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); sun.position.set(30, 50, 25); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 48).rotateX(-Math.PI / 2), new THREE.MeshToonMaterial({ color: '#e8a92a', gradientMap: toonGradient([0.54, 0.72, 0.88, 1.0]) }));
+scene.add(ground);
+const mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient([0.54, 0.72, 0.88, 1.0]) });
+const loader = new GLTFLoader(); let x = 0, info = [], maxH = 1;
+for (const f of files) {
+  const g = await loader.loadAsync('assets/savanna/' + f + '.glb');
+  if (q.has('own')) { const b0 = new THREE.Box3().setFromObject(g.scene); g.scene.scale.setScalar(8.4 / (b0.max.y - b0.min.y)); g.scene.updateMatrixWorld(true); }
+  let tris = 0;
+  g.scene.traverse(o => { if (o.isMesh) { if (!q.has('own')) o.material = mat; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
+  const box = new THREE.Box3().setFromObject(g.scene), size = box.getSize(new THREE.Vector3());
+  g.scene.position.x = x - box.min.x; scene.add(g.scene); x += size.x + 4; maxH = Math.max(maxH, size.y);
+  info.push(`${f}: ${tris} tris, ${size.x.toFixed(1)} x ${size.y.toFixed(1)} m`);
+}
+const cx = (x - 4) / 2, fit = Math.max(maxH, (x - 4) * 0.55);
+const ctl = new OrbitControls(cam, r.domElement); ctl.target.set(cx, maxH * 0.45, 0);
+cam.position.set(cx, maxH * 0.25, fit * (innerWidth < innerHeight ? 3.6 : 1.9)); ctl.update();
+document.getElementById('t').textContent = info.join(' | ');
+addEventListener('resize', () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+r.setAnimationLoop(() => { ctl.update(); r.render(scene, cam); });
+window.__ready = true;
+</script></body></html>

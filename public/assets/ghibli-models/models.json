@@ -1,0 +1,18 @@
+{
+ "note": "Made by tools/bake-ghibli-models.py. Per model, starting at \"offset\" bytes: corners in threes (one triangle each): positions (Float32 xyz), uvs (Float32 uv), brightness (Float32).",
+ "models": [
+  {
+   "name": "Spruce 6",
+   "source": "pine_tree_06_26340.glb",
+   "leafPicture": "pine-needles.png",
+   "leaf": "#a1d08a",
+   "bark": "#9c7e60",
+   "height": 10.0,
+   "trunkRadius": 0.1560185442853028,
+   "corners": 5580,
+   "offset": 0,
+   "nearCards": 8,
+   "trunkWidth": 1.35
+  }
+ ]
+}

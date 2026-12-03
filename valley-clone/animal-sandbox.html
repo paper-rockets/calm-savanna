@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Animal sandbox</title>
+<!-- Every Savanna painted animal in one line-up (owner 2026-11-17: "show me all animals in sandbox with toon"). Same
+     model files, sizes and move names as the game (js/infinite/savanna-animal-model.js KINDS / CLIPS) and the same toon paint
+     (js/infinite/savanna-animal-paint.js paintAnimal), on gold ground under the Savanna painted sky, with the game's tone
+     curve. Turn with the mouse / one finger, zoom with the wheel / two fingers. Settings: which animal (or all, or the
+     bird flock from js/infinite/savanna-flock.js), which move, toon or the model's own look.
+     Address switches: ?animal=<model name>|all|flock, &move=walk|idle|eat|clip:<name>, &look=toon|original,
+     &view=lineup|track|beh, &beh=cross|curious|giraffes|flamingos|elephants|herd, &skeleton=off|over|bones, &tour=all|one
+     Motion debug (owner 2026-11-21: "debug for all animals movements", "video debug mode, all skeleton parts, with
+     visual markers"): Show = Line-up (every move in each model file), Walking track (a loop at game speed, legs matched
+     to the ground, pauses and turns) or Game behaviours (the game's own savanna-animals.js on flat sandbox ground:
+     group crossing, curious animal, the three staged scenes, an Explore herd). Video debug draws the bones, head and
+     feet (a foot turns red while it is on the ground, leaves a white print and a red smear while it slides) and a
+     caption saying what is on screen; the tours play everything in a row for a screen recording. -->
+<style>
+  :root { --panel: #1d2630; --line: #3a4a58; --text: #eef3f6; --muted: #9fb0bd; --accent: #e0b23a; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1cb9fa; font: 15px system-ui, sans-serif; color: var(--text); }
+  #view { position: fixed; inset: 0; touch-action: none; }
+  #stats { position: fixed; left: 10px; top: 10px; max-width: calc(100vw - 20px); box-sizing: border-box; white-space: pre-line; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+  @media (min-width: 768px) { #stats { max-width: calc(100vw - 330px); } }
+  @media (min-width: 768px) { body.video #stats { font-size: 17px; line-height: 1.35; } }
+  #tourStop { display: none; position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 20px; font-size: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  body.touring #panel, body.touring #open { display: none; }
+  body.touring #tourStop { display: block; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  #labels.dense div { font-size: 9px; padding: 0 3px; }   /* All: 20 names on one screen */
+  #labels div { position: absolute; transform: translate(-50%, -100%); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; font-size: 12px; white-space: nowrap; }
+  #open { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 20px; font-size: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  #panel { position: fixed; right: 0; top: 0; bottom: 0; width: 300px; background: var(--panel); border-left: 1px solid var(--line); padding: 14px; box-sizing: border-box; overflow-y: auto; }
+  #panel h3 { margin: 4px 0 10px; font-size: 16px; }
+  label { display: block; margin: 12px 0 4px; color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row button { flex: 1 1 auto; min-height: 40px; min-width: 44px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: #121a21; color: var(--text); font-size: 14px; white-space: nowrap; }
+  .row button.on { background: var(--accent); color: #1d2630; border-color: var(--accent); }
+  #close { display: none; }
+  @media (min-width: 768px) { #open { display: none; } }
+  @media (max-width: 767px) {
+    #panel { top: auto; left: 0; width: auto; max-height: 62vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; transform: translateY(100%); transition: transform .2s; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    #panel.open { transform: none; }
+    #close { display: block; width: 100%; min-height: 44px; margin-top: 12px; border-radius: 8px; border: 1px solid var(--line); background: #121a21; color: var(--text); font-size: 16px; }
+    #labels div { font-size: 11px; }
+  }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="view"></div>
+<div id="labels"></div>
+<div id="stats">loading</div>
+<button id="open">Settings</button>
+<button id="tourStop">Stop tour</button>
+<div id="panel">
+  <h3>Savanna animals</h3>
+  <label>Automatic: every movement, one animal after another</label>
+  <div class="row"><button id="recOne">Record this animal</button><button id="recAll">Record all animals</button></div>
+  <div class="row"><button id="playAll">Watch all animals</button><button id="playOne">Watch this animal</button></div>
+  <label>Clips the game does not use yet</label><div class="row" id="unused"></div>
+  <div class="row"></div><div class="row" id="parts"></div>
+  <div class="hint" id="recHint">Six movements per screen, half speed. All animals are cut into several videos small enough for Gemini. Keep this window in front while it records. Then, for each part: Save video, Copy text, give both to Gemini.</div>
+  <label>Show</label><div class="row" id="views"></div>
+  <label>Animal</label><div class="row" id="animals"></div>
+  <div id="moveBox">
+    <label>Move</label><div class="row" id="moves"></div>
+    <label>Every move in the model file</label><div class="row" id="clips"></div>
+  </div>
+  <div id="trackBox"><label>Walking speed</label><div class="row" id="speeds"></div>
+    <div class="hint">One animal: its game speed, with stops and turns. All: a parade at one speed.</div></div>
+  <div id="behBox"><label>Game behaviour</label><div class="row" id="behs"></div><div class="hint" id="behHint"></div></div>
+  <label>Video debug: skeleton</label><div class="row" id="skel"></div>
+  <label>Foot marks</label><div class="row" id="marks"></div>
+  <label>Tour for a screen recording</label>
+  <div class="row"><button id="tourAll">Tour: everything</button><button id="tourOne">Tour: this animal</button></div>
+  <div class="hint">Plays every move, the track and the behaviours in a row with a caption. Start your screen recording, then press a tour.</div>
+  <label>Look</label><div class="row" id="looks"></div>
+  <label>Names</label><div class="row" id="names"></div>
+  <label>Sounds</label>
+  <div class="row"><button id="steps" aria-pressed="false">Footsteps off</button></div>
+  <div id="sound-status" role="status">Pick an animal to hear its clips.</div>
+  <div class="row" id="sounds"></div>
+  <button id="close">Close</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KINDS, measureAnimal, cloneAnimal, updateFootfalls, walkRate, FOOT_BONES, roomNeeded, makeLook, stepLook } from './js/infinite/savanna-animal-model.js';
+import { SOUND_DIR, animalSoundChoices, animalFootsteps, soundTakes, isolateFootfall } from './js/infinite/savanna-sound-bank.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { paintAnimal } from './js/infinite/savanna-animal-paint.js';
+
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const phone = matchMedia('(max-width: 767px)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.5 : 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+// the game's tone curve (main.js): ACES with 15 % more colour after it (the toon paint itself skips it, as in the game)
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return clamp( mix( vec3( l ), c, 1.15 ), 0.0, 1.0 ); }');
+renderer.toneMapping = THREE.CustomToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('view').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+{ // Savanna painted sky colours
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#03a6f4'); gr.addColorStop(0.6, '#1cb9fa'); gr.addColorStop(1, '#43d6fb'); g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace;
+}
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 3000);
+scene.add(new THREE.HemisphereLight('#e4f1ff', '#7f8a58', 0.9));
+const sun = new THREE.DirectionalLight('#fff3dc', 2.0); scene.add(sun, sun.target);
+sun.position.set(-30, 50, 40);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+sun.shadow.bias = -0.0005;
+const ground = new THREE.Mesh(new THREE.CircleGeometry(800, 64).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#e0a830' }));
+ground.receiveShadow = true; scene.add(ground);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 1; controls.maxDistance = 600; controls.maxPolarAngle = Math.PI * 0.495;
+
+// ---- the animals, loaded and measured exactly as savanna-animal-model.js loadModel does ------------------------------
+const NAMES = { giraffe_calf: 'Giraffe calf', elephant_calf: 'Elephant calf', zebra: 'Zebra', elephant_b: 'Elephant B', giraffe_motions: 'Giraffe A', giraffe_rigged: 'Giraffe B',
+  rhino_rebuilt: 'Rhino A', rhino_walk: 'Rhino B',
+  ostrich: 'Ostrich', hippo_a: 'Hippo A', hippo_b: 'Hippo B', flamingo: 'Flamingo', baboon: 'Baboon', hippo_calf: 'Baby hippo', rhino_calf: 'Baby rhino', gazelle: 'Gazelle', leopard: 'Leopard', alligator_a: 'Alligator A', alligator_b: 'Alligator B', lion_cotw: 'Lion big' };
+const kinds = Object.keys(KINDS).filter((k) => k !== 'lion_walk');   // 2026-11-22, owner: 'delete the lion' (sandbox only: the game still uses lion_walk for its prides)
+const loader = new GLTFLoader();
+const assets = new Map();
+async function loadKind(kind) {
+  const asset = KINDS[kind].asset || kind;
+  if (!assets.has(asset)) assets.set(asset, loader.loadAsync('assets/savanna-animals/' + asset + '.glb'));
+  const g = await assets.get(asset);
+  const model = measureAnimal({ scene: SkeletonUtils.clone(g.scene), animations: g.animations }, kind), { root } = model;
+  // both looks: the model's own materials, then the game's toon paint (same order of meshes in every clone)
+  const meshes = []; root.traverse((o) => { if (o.isMesh) { o.castShadow = true; meshes.push(o); } });
+  const own = meshes.map((m) => m.material);
+  paintAnimal(root, asset);
+  const toon = meshes.map((m) => m.material);
+  return { kind, ...model, own, toon, all: g.animations };
+}
+const loaded = (await Promise.all(kinds.map((k) => loadKind(k).catch((e) => { console.error('animal', k, e); return null; })))).filter(Boolean);
+
+// one standing copy of each, side-on to the camera, in rows by size
+const shown = [];
+// 2026-11-22, owner: 'update All button to show all' (20 animals crowded and overlapped): each size class wraps into several rows
+// (small 22 m wide, middle 34 m, big 40 m) and the rows are stacked in depth, so every animal and name has room.
+// 2026-11-22, owner: 'put animals together, group': one row per kind of animal (all elephants together, all lions, ...), biggest row first.
+const GROUPS = [['elephant_b', 'elephant_calf'], ['giraffe_motions', 'giraffe_rigged', 'giraffe_calf'], ['rhino_rebuilt', 'rhino_walk', 'rhino_calf'],
+  ['hippo_a', 'hippo_b', 'hippo_calf'], ['zebra', 'gazelle'], ['lion_cotw', 'leopard'], ['alligator_a', 'alligator_b'], ['baboon', 'flamingo'], ['ostrich']];
+const grouped = new Set(GROUPS.flat());
+const rows = [], rowZ = [], rowClass = [];
+let nextZ = 0;
+for (const g of [...GROUPS.map((ks) => ks.map((k) => loaded.find((m) => m.kind === k)).filter(Boolean)), loaded.filter((m) => !grouped.has(m.kind))].reverse()) {   // smallest in front
+  if (!g.length) continue;
+  const tall = Math.max(...g.map((m) => m.height)), c = tall > 3.2 ? 2 : tall > 1.5 ? 1 : 0;
+  rows.push(g); rowZ.push(nextZ); rowClass.push(c); nextZ -= [5, 8, 14][c];
+}
+rows.forEach((row, r) => {
+  const gap = [1.6, 2.5, 4][rowClass[r]];
+  let x = 0; const xs = row.map((m) => { const at = x + m.length / 2; x += m.length + gap; return at; }), width = x - gap;
+  row.forEach((m, i) => {
+    const { body, inner } = cloneAnimal(m);
+    body.position.set(xs[i] - width / 2, 0, rowZ[r]);
+    body.rotation.y = Math.PI / 2;   // facing +X: the camera (at +Z) sees its side
+    scene.add(body);
+    const meshes = []; inner.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const mixer = new THREE.AnimationMixer(inner);
+    const label = document.createElement('div'); label.textContent = NAMES[m.kind] || m.kind; $('labels').appendChild(label);
+    shown.push({ m, body, meshes, mixer, now: null, label, home: body.position.clone() });
+  });
+});
+
+// ---- the bird flock (savanna-flock.js), on its own spot in the sky; only built when picked ---------------------
+let flock = null;
+async function makeFlock() {
+  if (flock) return flock;
+  const { createSavannaFlock } = await import('./js/infinite/savanna-flock.js');
+  flock = createSavannaFlock({ scene, getLand: () => ({ height: () => 0 }), phone });
+  return flock;
+}
+
+// ---- settings -------------------------------------------------------------------------------------------------
+const MOVES = ['walk', 'idle', 'eat'];
+let audio, preview, stepsOn = false;
+const sounds = new Map();
+async function playSound(name, footfall = false) {
+  if (!audio) audio = new AudioContext();
+  await audio.resume();
+  if (!sounds.has(name)) sounds.set(name, fetch(SOUND_DIR + name + '.mp3')
+    .then(response => { if (!response.ok) throw new Error(name); return response.arrayBuffer(); })
+    .then(buffer => audio.decodeAudioData(buffer)).catch(() => null));
+  const clip = await sounds.get(name);
+  if (!clip) { $('sound-status').textContent = 'Could not play this clip.'; return; }
+  const node = audio.createBufferSource(), gain = audio.createGain();
+  node.buffer = footfall ? isolateFootfall(audio, clip) : clip;
+  gain.gain.value = footfall ? .46 : .7;
+  node.connect(gain).connect(audio.destination);
+  if (!footfall) { preview?.stop(); preview = node; node.onended = () => { if (preview === node) preview = null; }; }
+  node.start();
+}
+function showSounds() {
+  $('sounds').replaceChildren();
+  const a = shown.find(item => item.m.kind === pick);
+  const supported = Boolean(a?.m.footfalls.length && soundTakes(animalFootsteps(pick)).length);
+  $('steps').disabled = !supported;
+  $('sound-status').textContent = pick === 'all' ? 'Pick one animal to audition its sounds.'
+    : supported ? 'Footsteps follow foot contact in Walk.'
+      : 'Footsteps need a suitable clip and foot markers.';
+  const names = pick === 'flock' ? [...soundTakes('flock_call'), ...soundTakes('flock_wings')] : animalSoundChoices(pick);
+  for (const name of names) {
+    const button = document.createElement('button');
+    button.textContent = name.replaceAll('_', ' ');
+    button.addEventListener('click', () => playSound(name));
+    $('sounds').append(button);
+  }
+}
+$('steps').onclick = async () => {
+  stepsOn = !stepsOn;
+  $('steps').setAttribute('aria-pressed', String(stepsOn));
+  $('steps').textContent = stepsOn ? 'Footsteps on' : 'Footsteps off';
+  if (stepsOn) { audio ??= new AudioContext(); await audio.resume(); }
+};
+const requestedAnimal = q.get('animal');
+let pick = requestedAnimal === 'flock' || loaded.some(m => m.kind === requestedAnimal) ? requestedAnimal : 'all';
+let move = MOVES.indexOf(q.get('move')) >= 0 || /^clip:/.test(q.get('move') || '') ? q.get('move') : 'walk', look = q.get('look') === 'original' ? 'original' : 'toon', names = !phone;   // phone: names off at first (they overlap)
+let view = ['lineup', 'track', 'beh'].includes(q.get('view')) ? q.get('view') : 'lineup';
+const BEHS = [['Group crossing', 'cross'], ['Curious animal', 'curious'], ['Giraffe and calf', 'giraffes'], ['Flamingo shallows', 'flamingos'], ['Elephant waterhole', 'elephants'], ['Herd grazing (Explore)', 'herd']];
+let beh = BEHS.some(b => b[1] === q.get('beh')) ? q.get('beh') : 'cross';
+let skelMode = ['off', 'over', 'bones'].includes(q.get('skeleton')) ? q.get('skeleton') : 'off', marksOn = true, speedK = 1;
+const clipName = (c) => c.name.replace(/^.*\|/, '');
+const ROLE = { walk: 'game walk', idle: 'game stand', eat: 'game eat' };
+const roleOf = (m, c) => { for (const k of ['walk', 'idle', 'eat']) if (m.clips[k] === c) return ROLE[k]; return ''; };
+const nameOf = (kind) => NAMES[kind] || kind;
+
+// switch an animal to a clip at a play speed (soft blend like the game's play())
+function use(a, clip, rate) {
+  if (!clip) return false;
+  const act = a.mixer.clipAction(clip);
+  const changed = a.now !== act;
+  if (changed) { act.reset().play(); if (clip === a.m.restClip) act.time = a.m.restTime; if (a.now) { act.fadeIn(.25); a.now.fadeOut(.25); } a.now = act; }
+  act.timeScale = rate;
+  return changed;
+}
+function lineupClip(a) {
+  if (move.startsWith('clip:')) {
+    const c = a.m.all.find(x => clipName(x) === move.slice(5));
+    return c ? [c, c === a.m.clips.walk ? walkRate(a.m, a.m.kind) : 1] : [a.m.clips.walk, 0];
+  }
+  if (move !== 'walk' && !a.m.clips[move] && a.m.restClip) return [a.m.restClip, 0];   // walk-only animal: the game's feet-down stand
+  const clip = a.m.clips[move] || a.m.clips.walk;
+  return [clip, move !== 'walk' && !a.m.clips[move] ? 0 : clip === a.m.clips.walk ? walkRate(a.m, a.m.kind) : 1];
+}
+const inTrack = (a) => view === 'track' && a.m.clips.walk && (pick === 'all' || pick === a.m.kind);
+function apply(refit) {
+  $('labels').classList.toggle('dense', pick === 'all');
+  for (const a of shown) {
+    const vis = view === 'lineup' ? pick === 'all' || pick === a.m.kind : inTrack(a);
+    a.body.visible = vis; a.label.style.display = vis && names ? '' : 'none';
+    a.meshes.forEach((mesh, i) => { mesh.material = (look === 'toon' ? a.m.toon : a.m.own)[i] ?? mesh.material; });
+    if (view === 'lineup') {
+      const [clip, rate] = lineupClip(a);
+      if (use(a, clip, rate)) a.now.time = a.now.getClip().duration * ((shown.indexOf(a) * .37) % 1);
+    }
+  }
+  if (flock) flock.setVisible(pick === 'flock' && view === 'lineup');
+  $('moveBox').hidden = view !== 'lineup'; $('trackBox').hidden = view !== 'track'; $('behBox').hidden = view !== 'beh';
+  showClips();
+  if (refit) { if (view === 'lineup') fit(); showSounds(); }
+}
+function fit() {
+  if (pick === 'flock') return;
+  // from each animal's spot and measured size (a skinned model's own bounds can be far too big)
+  const box = new THREE.Box3(), p = new THREE.Vector3();
+  for (const a of shown) if (a.body.visible) {
+    const half = a.m.length / 2, depth = a.m.width / 2;
+    box.expandByPoint(p.copy(a.body.position).add({ x: -half, y: 0, z: -depth }));
+    box.expandByPoint(p.copy(a.body.position).add({ x: half, y: a.m.height, z: depth }));
+  }
+  fitBox(box, pick === 'all');
+}
+function fitBox(box, many) {
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  const vfov = camera.fov * Math.PI / 180, hfov = 2 * Math.atan(Math.tan(vfov / 2) * visAspect);
+  const d = Math.max((s.y * 1.25) / 2 / Math.tan(vfov / 2), (s.x * 1.1) / 2 / Math.tan(hfov / 2)) + s.z / 2 + 1;
+  controls.target.copy(c);
+  const up = visAspect < 1 && many ? 0.7 : 0.22;   // narrow screen, all animals: from higher so the rows separate
+  camera.position.set(c.x + d * 0.18, c.y + d * up, c.z + d);
+  controls.update();
+}
+const paints = [];
+const buttons = (box, list, get, set) => {
+  box.replaceChildren();
+  list.forEach(([t, v]) => { const bt = document.createElement('button'); bt.textContent = t; bt.onclick = async () => { await set(v); paintAll(); }; box.appendChild(bt); });
+  const paint = () => [...box.children].forEach((bt, i) => bt.classList.toggle('on', list[i][1] === get()));
+  paints.push(paint); paint();
+};
+const paintAll = () => paints.forEach(p => p());
+function showClips() {
+  const box = $('clips');
+  box.replaceChildren();
+  const m = loaded.find(x => x.kind === pick);
+  if (!m) { const n = document.createElement('div'); n.className = 'hint'; n.textContent = 'Pick one animal to see every move in its file.'; box.append(n); return; }
+  for (const c of m.all) {
+    const bt = document.createElement('button'), role = roleOf(m, c);
+    bt.textContent = clipName(c) + (role ? ' (' + role + ')' : '');
+    bt.classList.toggle('on', move === 'clip:' + clipName(c));
+    bt.onclick = () => { move = 'clip:' + clipName(c); apply(false); paintAll(); };
+    box.append(bt);
+  }
+}
+
+// ---- walking track: a loop (two straights, two turns) at the animal's game speed, legs matched to the ground ----
+const track = { list: [], L: 0, R: 0 };
+const trackLine = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .55 }));
+trackLine.visible = false; scene.add(trackLine);
+const pt = { x: 0, z: 0, yaw: 0 };
+const mod = (x, n) => ((x % n) + n) % n;
+function stadium(s, L, R, out) {
+  const P = 2 * L + 2 * Math.PI * R; s = mod(s, P);
+  if (s < L) { out.x = -L / 2 + s; out.z = -R; out.yaw = Math.PI / 2; return out; }
+  if ((s -= L) < Math.PI * R) { const t = -Math.PI / 2 + s / R; out.x = L / 2 + R * Math.cos(t); out.z = R * Math.sin(t); out.yaw = Math.atan2(-Math.sin(t), Math.cos(t)); return out; }
+  if ((s -= Math.PI * R) < L) { out.x = L / 2 - s; out.z = R; out.yaw = -Math.PI / 2; return out; }
+  s -= L; const t = Math.PI / 2 + s / R; out.x = -L / 2 + R * Math.cos(t); out.z = R * Math.sin(t); out.yaw = Math.atan2(-Math.sin(t), Math.cos(t)); return out;
+}
+const gameSpeed = (kind) => KINDS[kind].speed * .56;   // the game's Explore pace: speed x (0.65-0.95) x 0.7, middle value
+function setupTrack() {
+  const list = track.list = shown.filter(inTrack);
+  if (list.length === 1) { const m = list[0].m; track.L = Math.max(10, 5 * m.length); track.R = Math.max(2.5, m.length); }
+  else { const P = list.reduce((s, a) => s + a.m.length + 4, 0); track.R = P / (4 + 2 * Math.PI); track.L = 2 * track.R; }
+  let cum = 0;   // nose-to-tail: each centre sits half of both lengths plus 4 m behind the one ahead
+  list.forEach((a, i) => { if (i) cum += (list[i - 1].m.length + a.m.length) / 2 + 4; a.track = { s: -cum, pause: 0, state: 'walk', speed: 0 }; });
+  const P = 2 * track.L + 2 * Math.PI * track.R, pts = [];
+  for (let i = 0; i < 160; i++) { stadium(P * i / 160, track.L, track.R, pt); pts.push(new THREE.Vector3(pt.x, .03, pt.z)); }
+  trackLine.geometry.setFromPoints(pts); trackLine.visible = true;
+  updateTrack(0);
+  if (list.length > 1) fitBox(new THREE.Box3(new THREE.Vector3(-track.L / 2 - track.R, 0, -track.R), new THREE.Vector3(track.L / 2 + track.R, 5, track.R)), true);
+  else if (list.length) { const a = list[0], d = Math.max(7, a.m.length * 3.2 + a.m.height * 1.6); controls.target.set(a.body.position.x, a.m.height * .5, a.body.position.z); camera.position.set(controls.target.x + d * .25, a.m.height * .5 + d * .2, controls.target.z + d); controls.update(); }
+}
+function updateTrack(dt) {
+  const single = track.list.length === 1, P = 2 * track.L + 2 * Math.PI * track.R;
+  for (const a of track.list) {
+    const T = a.track;
+    const speed = (single ? gameSpeed(a.m.kind) : .6) * speedK;
+    if (T.pause > 0) {
+      T.pause -= dt; T.state = 'stand'; T.speed = 0;
+      use(a, a.m.clips.idle || a.m.restClip || a.m.clips.walk, a.m.clips.idle ? 1 : 0);
+    } else {
+      const before = T.s; T.s += speed * dt;
+      if (single) for (const stop of [track.L, P / 2 + track.L]) if (mod(before, P) < stop && mod(T.s, P) >= stop && mod(T.s, P) - stop < 1) T.pause = 3;
+      T.state = 'walk'; T.speed = speed;
+      use(a, a.m.clips.walk, walkRate(a.m, a.m.kind, speed));
+    }
+    stadium(T.s, track.L, track.R, pt);
+    a.body.position.set(pt.x, 0, pt.z); a.body.rotation.y = pt.yaw;
+  }
+  if (single && dt) {   // the camera follows the walker
+    const a = track.list[0], tx = a.body.position.x, tz = a.body.position.z, k = 1 - Math.exp(-dt * 2);
+    const dx = (tx - controls.target.x) * k, dz = (tz - controls.target.z) * k;
+    controls.target.x += dx; controls.target.z += dz; camera.position.x += dx; camera.position.z += dz;
+  }
+}
+
+// ---- game behaviours: the game's own savanna-animals.js on flat sandbox ground with a round waterhole ------------
+const PASS_COUNT = { giraffe_motions: 2, elephant_b: 3, zebra: 4, rhino_rebuilt: 2, baboon: 3, hippo_a: 2 };
+const HINTS = {
+  cross: 'A family walks across the view, each animal with its own pace and pauses (Cozy mode).',
+  curious: 'A group crosses and one animal walks over to the camera, looks into it, then rejoins.',
+  giraffes: 'The staged giraffe and calf scene from the start view.',
+  flamingos: 'Five flamingos on their shallow-water loops, ripples at each step.',
+  elephants: 'Three elephants walk to the water, drink, turn and walk back; the calf follows its mother.',
+  herd: 'An Explore-mode herd grazing and wandering round its home ground.',
+};
+let game = null;
+async function gameAnimals() {
+  if (game) return game;
+  // the game modules read ?terrain= when they load (painted toon look); set it before importing them
+  if (q.get('terrain') !== 'island-savanna2') { q.set('terrain', 'island-savanna2'); history.replaceState(null, '', '?' + q); }
+  $('stats').textContent = 'Loading the game animal code...';
+  const [{ createSavannaAnimals }, views, { TARN }, { SAVANNA2_START_ANGLE }] = await Promise.all([
+    import('./js/infinite/savanna-animals.js'), import('./js/infinite/savanna-wildlife-views.js'),
+    import('./js/infinite/valley-shape.js'), import('./js/infinite/savanna2-land.js')]);
+  const LAKE = { x: TARN.at[0], z: TARN.at[1], r: 40, level: .01 };
+  const inLake = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z);
+  const land = {
+    mode: 'island-savanna2',
+    height: (x, z) => -.45 * THREE.MathUtils.clamp((LAKE.r - inLake(x, z)) / 6, 0, 1),   // a shallow dish under the water
+    cover: () => 0, macro: { getBroadElevation: () => 50 },
+    lakeNear: () => ({ lk: LAKE }),
+    waterAt: (x, z) => inLake(x, z) < LAKE.r ? LAKE.level : NaN,
+  };
+  const water = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r, 72).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#4fa7b4', transparent: true, opacity: .86 }));
+  water.position.set(LAKE.x, LAKE.level, LAKE.z); water.visible = false; scene.add(water);
+  const api = createSavannaAnimals({ scene, getLand: () => land, seed: 1, phone });
+  game = { api, views, land, water, start: SAVANNA2_START_ANGLE, mode: 'slow', shot: 'plain' };
+  return game;
+}
+function crossKind() {
+  if (PASS_COUNT[pick]) return pick;
+  if (pick !== 'all' && pick !== 'flock' && KINDS[pick] && !/calf|flamingo/.test(pick)) return pick;
+  return beh === 'curious' ? 'giraffe_motions' : 'zebra';
+}
+function clearGame() {
+  if (!game) return;
+  game.api.setVisible(false);
+  game.api.update(camera, 0, 'fast', 'plain', true);   // drops Explore herds (and builds the herd list the first time)
+  game.api.update(camera, 0, 'slow', 'plain', true);   // drops the staged group and scenes
+  game.water.visible = false;
+}
+async function startBehaviour() {
+  const g = await gameAnimals();
+  if (view !== 'beh') return;
+  clearGame();
+  const kind = crossKind();
+  globalThis.__forceCurious = beh === 'curious';
+  globalThis.__passPick = beh === 'cross' || beh === 'curious' ? [kind, Math.max(2, PASS_COUNT[kind] ?? 3)] : null;
+  g.mode = beh === 'herd' ? 'fast' : 'slow';
+  g.shot = ['giraffes', 'flamingos', 'elephants'].includes(beh) ? beh : 'plain';
+  const fx = Math.cos(g.start), fz = Math.sin(g.start);
+  if (beh === 'herd') {
+    const home = new THREE.Vector2(fx * 30, fz * 30), herdKind = pick !== 'all' && KINDS[pick] ? pick : 'zebra';
+    g.api.herds.length = 0;
+    g.api.herds.push({ kind: herdKind, members: Array(herdKind === 'zebra' ? 6 : 4).fill(herdKind), home, centre: home.clone(), goal: home.clone(), goalT: 0, animals: null, seed: 424242, roam: 16 });
+  }
+  const portrait = innerWidth < innerHeight;
+  const v = g.shot !== 'plain' ? g.views.wildlifeView(g.land, g.shot, portrait)
+    : { position: new THREE.Vector3(0, 2.2, 0), target: new THREE.Vector3(fx * 30, 1.6, fz * 30), fov: portrait ? 62 : 45 };
+  camera.fov = v.fov; camera.updateProjectionMatrix();
+  camera.position.copy(v.position); controls.target.copy(v.target); controls.update();
+  followOn = beh === 'cross' || beh === 'curious';
+  g.water.visible = g.shot === 'flamingos' || g.shot === 'elephants';
+  g.api.setVisible(true);
+  $('behHint').textContent = HINTS[beh] + (beh === 'cross' || beh === 'curious' || beh === 'herd' ? ' Animal: ' + nameOf(beh === 'herd' && pick !== 'all' && KINDS[pick] ? pick : beh === 'herd' ? 'zebra' : kind) + ' (pick another above).' : '');
+}
+// Group crossing and curious animal play far from the game's start view (37-52 m), so the debug camera stays at the
+// player's spot but turns and zooms onto the group, like binoculars (Gemini review 2026-11-21: animals were specks
+// or off screen). Dragging the view stops it until the next behaviour starts.
+let followOn = false;
+controls.addEventListener('start', () => { followOn = false; });
+const fc = new THREE.Vector3(), fbox = new THREE.Box3();
+function follow(dt) {
+  if (!followOn || (beh !== 'cross' && beh !== 'curious')) return;
+  const list = gameList().filter(a => a.body.visible);
+  if (!list.length) return;
+  // The curious animal picks its stopping spot from the camera's view (whole body inside the picture), so once it
+  // starts walking over, hold the view still and go back to the normal lens (Gemini review 2026-11-21: with the
+  // zoomed lens no spot fitted and it never came over).
+  if (list.some(a => a.pass?.near > 0)) {
+    camera.fov += (40 - camera.fov) * (1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
+    return;
+  }
+  fbox.makeEmpty();
+  for (const a of list) { fbox.expandByPoint(a.body.position); fbox.expandByPoint(fc.copy(a.body.position).setY(a.body.position.y + a.m.height)); }
+  fbox.getCenter(fc);
+  const k = 1 - Math.exp(-dt * 2);
+  controls.target.lerp(fc, k);
+  const dist = camera.position.distanceTo(fc), size = Math.max(fbox.max.x - fbox.min.x, fbox.max.z - fbox.min.z, fbox.max.y - fbox.min.y, 4) * 1.6;
+  const aspect = Math.min(1, camera.aspect);   // portrait: fit the width too
+  const want = THREE.MathUtils.clamp(2 * THREE.MathUtils.radToDeg(Math.atan(size / 2 / dist)) / aspect, 8, 62);
+  camera.fov += (want - camera.fov) * k; camera.updateProjectionMatrix();
+  controls.update();
+}
+const gameList = () => game ? [...(game.api.encounter?.animals || []), ...game.api.herds.flatMap(h => h.animals || [])] : [];
+
+// one place that changes what is shown (buttons and tours)
+async function go(next = {}) {
+  const was = view;
+  if (next.view !== undefined) view = next.view;
+  if (next.pick !== undefined) pick = next.pick;
+  if (next.move !== undefined) move = next.move;
+  if (next.beh !== undefined) beh = next.beh;
+  if (view !== 'lineup' && pick === 'flock') pick = 'all';
+  if (pick === 'all' && move.startsWith('clip:')) move = 'walk';
+  if (was === 'beh' && view !== 'beh') { clearGame(); camera.fov = 40; camera.updateProjectionMatrix(); }
+  for (const a of shown) { a.body.position.copy(a.home); a.body.rotation.y = Math.PI / 2; a.track = null; }
+  trackLine.visible = false; track.list = [];
+  apply(true);
+  if (view === 'track') setupTrack();
+  if (view === 'beh') await startBehaviour();
+  paintAll();
+}
+
+buttons($('views'), [['Line-up', 'lineup'], ['Walking track', 'track'], ['Game behaviours', 'beh']], () => view, (v) => go({ view: v }));
+buttons($('animals'), [['All', 'all'], ...loaded.map((m) => [nameOf(m.kind), m.kind]), ['Bird flock', 'flock']], () => pick, async (v) => {
+  if (v === 'flock') { await makeFlock(); return go({ pick: v, view: 'lineup' }); }
+  if (move.startsWith('clip:')) move = 'walk';
+  return go({ pick: v });
+});
+buttons($('moves'), [['Walk', 'walk'], ['Stand', 'idle'], ['Eat', 'eat']], () => move, (v) => { move = v; apply(false); });
+buttons($('speeds'), [['Slow x0.5', .5], ['Game', 1], ['Fast x1.6', 1.6]], () => speedK, (v) => { speedK = v; });
+buttons($('behs'), BEHS, () => beh, (v) => go({ beh: v }));
+buttons($('skel'), [['Off', 'off'], ['Over body', 'over'], ['Bones only', 'bones']], () => skelMode, (v) => { skelMode = v; document.body.classList.toggle('video', v !== 'off' || !!tour); });
+buttons($('marks'), [['On', true], ['Off', false]], () => marksOn, (v) => { marksOn = v; });
+buttons($('looks'), [['Toon', 'toon'], ['Original', 'original']], () => look, (v) => { look = v; apply(false); });
+buttons($('names'), [['Show', true], ['Hide', false]], () => names, (v) => { names = v; apply(false); });
+$('open').onclick = () => $('panel').classList.add('open');
+$('close').onclick = () => $('panel').classList.remove('open');
+
+// ---- video debug: bones, head and feet markers, foot prints and slide smears ---------------------------------------
+const HEADS = { giraffe_motions: 'Giraffe_Neck_TopSHJnt_021', giraffe_calf: 'Giraffe_Neck_TopSHJnt_021', zebra: 'Bip01_Head_025', elephant_calf: 'head1_head_014', elephant_b: 'head1_head_014' };
+const dotGeo = new THREE.SphereGeometry(1, 12, 8), discGeo = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
+const OV = new Map(), wv = new THREE.Vector3();
+function feetOf(body, asset) {
+  const pat = asset === 'ostrich' ? /^(8_020|7_033)$/ : FOOT_BONES[asset], gen = /(foot|hoof|toe|paw|ankle)/i, out = [];
+  body.traverse(o => { if (o.isBone && (pat ? pat.test(o.name) : gen.test(o.name) && !gen.test(o.parent?.name || ''))) out.push(o); });
+  return out.slice(0, 8);
+}
+function headOf(body, kind) {
+  let found = HEADS[kind] && body.getObjectByName(HEADS[kind]);
+  if (!found) body.traverse(o => { if (!found && o.isBone && /head/i.test(o.name)) found = o; });
+  return found;
+}
+function makeOverlay(body, m, kind) {
+  const helper = new THREE.SkeletonHelper(body);
+  // Draw only the body's own bones (Gemini reviews 2026-11-21: stray lines from the belly to the ground on Hippo A,
+  // rhinos, baboon; a line off Elephant B's tail). Bones that move no skin are left out: the root chain at the ground
+  // under the hips, end "nub" bones, Hippo A's RedLight/forwardTrigger. An unused bone between used ones (a clavicle
+  // above a leg) stays so the leg keeps its line. Each line runs bone -> parent; unused line slots stay zero length.
+  const used = new Set();
+  body.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+    for (let i = 0; i < si.count; i++) for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > 0) used.add(o.skeleton.bones[si.getComponent(i, k)]);
+  });
+  const usedBelow = (b) => b.children.some(c => c.isBone && (used.has(c) || usedBelow(c)));
+  const usedAbove = (b) => { for (let p = b.parent; p?.isBone; p = p.parent) if (used.has(p)) return true; return false; };
+  const body3 = (b) => used.has(b) || (usedAbove(b) && usedBelow(b));
+  helper.bones = helper.bones.filter(b => body3(b) && b.parent?.isBone && body3(b.parent));
+  helper.material.depthTest = false; helper.material.transparent = true; helper.renderOrder = 9;
+  scene.add(helper);
+  const r = Math.max(.05, m.height * .018);
+  const dot = (color) => { const d = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true })); d.renderOrder = 10; d.scale.setScalar(r); scene.add(d); return d; };
+  const meshes = []; body.traverse(o => { if (o.isMesh) meshes.push(o); });
+  const head = headOf(body, kind);
+  return { helper, meshes, r, slides: [], last: body.position.clone(), speed: 0,
+    feet: feetOf(body, KINDS[kind].asset || kind).map(bone => ({ bone, dot: dot('#38e06a'), min: Infinity, max: -Infinity, down: false, plant: new THREE.Vector3(), slide: 0, lastMark: new THREE.Vector3() })),
+    head: head && { bone: head, dot: dot('#ffd23a') } };
+}
+function dropOverlay(body, o) {
+  scene.remove(o.helper); o.helper.dispose();
+  for (const f of o.feet) scene.remove(f.dot);
+  if (o.head) scene.remove(o.head.dot);
+  o.meshes.forEach(x => { x.visible = true; });
+  OV.delete(body);
+}
+const marks = Array.from({ length: 420 }, () => {
+  const mesh = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  mesh.visible = false; mesh.renderOrder = 3; scene.add(mesh); return { mesh, age: 0 };
+});
+let nextMark = 0;
+function mark(x, y, z, r, color) {
+  const k = marks[nextMark++ % marks.length];
+  k.age = 0; k.mesh.position.set(x, y + .02, z); k.mesh.scale.setScalar(r);
+  k.mesh.material.color.set(color); k.mesh.material.opacity = .9; k.mesh.visible = true;
+}
+function updateMarks(dt) {
+  for (const k of marks) if (k.mesh.visible) {
+    k.age += dt;
+    if (k.age > 10 || !marksOn) k.mesh.visible = false; else k.mesh.material.opacity = .9 * (1 - k.age / 10);
+  }
+}
+// FL / FR / BL / BR (or L / R for two legs) from where each foot bone sits on the body (the body faces its own +Z)
+function footName(body, f, all) {
+  const at = all.map(x => body.worldToLocal(x.bone.getWorldPosition(new THREE.Vector3())));
+  const i = all.indexOf(f), side = at[i].x > 0 ? 'L' : 'R';
+  const zs = at.map(p => p.z), lo = Math.min(...zs), hi = Math.max(...zs);
+  return all.length < 3 ? side : (at[i].z > (lo + hi) / 2 ? 'F' : 'B') + side;
+}
+function updateOverlays(entries, dt, moving) {
+  const seen = new Set(), on = skelMode !== 'off';
+  for (const { body, m, kind, travel } of entries) {
+    if (!body.visible || (!on && !(marksOn && moving) && !dbg)) continue;
+    let o = OV.get(body);
+    if (!o) { OV.set(body, o = makeOverlay(body, m, kind)); body.updateMatrixWorld(true); for (const f of o.feet) f.name = footName(body, f, o.feet); }
+    seen.add(body);
+    o.helper.visible = on;
+    o.meshes.forEach(x => { x.visible = skelMode !== 'bones'; });
+    if (body.position.distanceTo(o.last) > 2) { o.speed = 0; o.slides.length = 0; for (const f of o.feet) { f.down = false; f.min = Infinity; f.max = -Infinity; } }   // jumped (new track or scene): start fresh
+    else if (dt > 0) { o.speed =THREE.MathUtils.damp(o.speed, Math.hypot(body.position.x - o.last.x, body.position.z - o.last.z) / dt, 3, dt); }
+    o.last.copy(body.position);
+    for (const f of o.feet) {
+      f.bone.getWorldPosition(wv);
+      const y = wv.y - body.position.y, k = Math.min(1, dt * .4);
+      f.min = y < f.min ? y : f.min + (y - f.min) * k;
+      f.max = y > f.max ? y : f.max + (y - f.max) * k;
+      const range = f.max - f.min, down = range > Math.max(.03, m.height * .012) && y <= f.min + .1 * range;   // lowest tenth of the foot bone's swing (it is an ankle, so it still rolls a little while the hoof is down)
+      f.dot.visible = true; f.dot.position.copy(wv); f.dot.material.color.set(down ? '#ff3b30' : '#38e06a');
+      if (moving && marksOn && (dbg ? travel : true)) {
+        if (down && !f.down) { f.plant.copy(wv); f.slide = 0; f.lastMark.copy(wv); mark(wv.x, body.position.y, wv.z, o.r * 1.4, '#ffffff'); }
+        else if (down) {
+          const s = Math.hypot(wv.x - f.plant.x, wv.z - f.plant.z);
+          f.slide = Math.max(f.slide, s);
+          if (s > .03 && Math.hypot(wv.x - f.lastMark.x, wv.z - f.lastMark.z) > o.r * .6) { mark(wv.x, body.position.y, wv.z, o.r * .8, '#ff3b30'); f.lastMark.copy(wv); }
+        } else if (f.down) { o.slides.push(f.slide); if (o.slides.length > 16) o.slides.shift(); }
+      }
+      f.down = down;
+    }
+    if (o.head) { o.head.bone.getWorldPosition(wv); o.head.dot.position.copy(wv); o.head.dot.visible = on; }
+  }
+  for (const [body, o] of OV) if (!seen.has(body)) dropOverlay(body, o);
+}
+const slideCm = (body) => { const o = OV.get(body); if (!o?.slides.length) return '-'; return (o.slides.reduce((s, x) => s + x, 0) / o.slides.length * 100).toFixed(0) + ' cm'; };
+
+// ---- caption: what is on screen, in words (for the video and for whoever watches it) -------------------------------
+function caption() {
+  const lines = [];
+  if (tour) lines.push(`Tour ${tour.i + 1} of ${tour.steps.length}`);
+  if (view === 'lineup') {
+    if (pick === 'flock') lines.push(`Bird flock: ${flock?.info.count ?? ''} birds`);
+    else {
+      const vis = shown.filter(a => a.body.visible);
+      if (vis.length === 1 && vis[0].now) {
+        const a = vis[0], c = a.now.getClip(), role = roleOf(a.m, c);
+        lines.push(`${nameOf(a.m.kind)} | move: ${clipName(c)}${role ? ' (' + role + ')' : ' (not used in the game)'} | ${a.m.all.indexOf(c) + 1} of ${a.m.all.length} in the file`);
+        lines.push(`time ${a.now.time.toFixed(1)} of ${c.duration.toFixed(1)} s | play speed x${a.now.timeScale.toFixed(2)} | on the spot`);
+      } else {
+        const missing = vis.filter(a => !a.m.clips[move]).map(a => nameOf(a.m.kind));
+        lines.push(`${vis.length} animals | ${move === 'idle' ? 'Stand' : move === 'eat' ? 'Eat' : 'Walk'} on the spot` + (missing.length && move !== 'walk' ? ` | no such move (holds pose): ${missing.join(', ')}` : ''));
+      }
+    }
+  } else if (view === 'track') {
+    if (track.list.length === 1) {
+      const a = track.list[0], o = OV.get(a.body);
+      lines.push(`${nameOf(a.m.kind)} | walking track | ${a.track.state === 'walk' ? 'walking' : 'standing (stop)'}`);
+      lines.push(`ground speed ${(o?.speed ?? a.track.speed).toFixed(2)} m/s (game ${gameSpeed(a.m.kind).toFixed(2)}) | legs x${(a.now?.timeScale ?? 0).toFixed(2)} | foot slide ${slideCm(a.body)}`);
+    } else {
+      lines.push(`Parade: ${track.list.length} animals on one loop at ${(.6 * speedK).toFixed(2)} m/s, legs matched to the ground`);
+      const worst = track.list.map(a => [a, OV.get(a.body)?.slides]).filter(([, s]) => s?.length).map(([a, s]) => [nameOf(a.m.kind), s.reduce((x, y) => x + y, 0) / s.length]).sort((x, y) => y[1] - x[1]).slice(0, 3);
+      if (worst.length) lines.push('most foot slide: ' + worst.map(([n, s]) => `${n} ${(s * 100).toFixed(0)} cm`).join(', '));
+    }
+  } else {
+    const list = gameList();
+    lines.push(`Game behaviour: ${BEHS.find(b => b[1] === beh)[0]}` + (list.length ? '' : ' | waiting for the animals'));
+    let closest = Infinity;
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i].body.position, b = list[j].body.position;
+      const d = Math.max(1e-3, Math.hypot(b.x - a.x, b.z - a.z));
+      if (list[i].body.visible && list[j].body.visible) closest = Math.min(closest, d / roomNeeded(list[i], list[j], (b.x - a.x) / d, (b.z - a.z) / d));
+    }
+    list.slice(0, phone ? 4 : 7).forEach((a, i) => {
+      const d = Math.hypot(camera.position.x - a.body.position.x, camera.position.z - a.body.position.z);
+      lines.push(`${nameOf(a.kind)} ${i + 1}: ${a.body.visible ? a.state : 'gone'}${a.pass?.curious ? ' (curious)' : ''} | ${d.toFixed(0)} m from camera | slide ${slideCm(a.body)}`);
+    });
+    if (Number.isFinite(closest)) lines.push(`closest pair: ${closest.toFixed(2)}x the room they need (under 1 = touching)`);
+  }
+  $('stats').textContent = lines.join('\n');
+}
+
+// ---- tours: everything in a row, for a screen recording ----------------------------------------------------------------
+let tour = null;
+function tourSteps(only) {
+  const kinds = loaded.filter(m => !only || m.kind === only), steps = [];
+  for (const m of kinds) for (const c of m.all) steps.push({ view: 'lineup', pick: m.kind, move: 'clip:' + clipName(c), dur: Math.min(10, Math.max(4, c.duration * 2)) });
+  for (const m of kinds) if (m.clips.walk) steps.push({ view: 'track', pick: m.kind, dur: 16 });
+  if (!only) {
+    steps.push({ view: 'track', pick: 'all', dur: 30 });
+    // curious: the cozy group walks about 0.5 m/s, the curious one turns off after about 30 m (~60 s), then walks
+    // over (~20 s), looks (15-23 s) and walks back (~20 s)
+    const times = { cross: 45, curious: 140, giraffes: 35, flamingos: 35, elephants: 70, herd: 60 };
+    for (const [, b] of BEHS) steps.push({ view: 'beh', beh: b, pick: b === 'curious' ? 'giraffe_motions' : b === 'herd' || b === 'cross' ? 'zebra' : 'all', dur: times[b] });
+  } else if (PASS_COUNT[only]) steps.push({ view: 'beh', beh: 'cross', pick: only, dur: 45 }, { view: 'beh', beh: 'curious', pick: only, dur: 140 });
+  return steps;
+}
+async function startTour(only) {
+  tour = { steps: tourSteps(only), i: -1, t: 0 };
+  if (skelMode === 'off') skelMode = 'over';
+  marksOn = true; speedK = 1;
+  document.body.classList.add('touring', 'video');
+  $('panel').classList.remove('open');
+  size(); await nextStep();
+}
+// ---- debug video: every movement the game uses, several side by side on one screen, labelled and recorded by the page
+// itself (owner 2026-12-03: 'make a debug mode, for all animals, all movements, with markers' for Gemini, then 'multiple
+// movement on 1 screen, save time'). One animal per video, six movements per screen, half speed.
+const SLOW = 0.5;   // Gemini looks at only a few frames a second
+let dbg = null, withUnused = true, rec = null;
+function debugSteps(m) {
+  const calm = Object.keys(m.clips).filter(k => k.startsWith('x:')).map(k => m.clips[k]), steps = [];
+  const add = (title, view, move, cam, dur) => steps.push({ view, pick: m.kind, move, cam, dur, title });
+  if (m.clips.walk) {
+    add('WALK along a track at game speed', 'track', 'walk', null, 14);
+    for (const [turn, word] of [[1, 'left'], [-1, 'right']]) { add('TURNING ' + word + ' while walking, as tight as the game turns', 'track', 'walk', 'quarter', 12); steps.at(-1).turn = turn; }
+    for (const [cam, word] of [['side', 'side'], ['front', 'front'], ['back', 'behind']]) add('WALK on the spot, seen from ' + word, 'lineup', 'walk', cam, 6);
+  }
+  for (const c of m.all) {
+    if (c === m.clips.walk) continue;
+    const asked = /eat|graz|feed|brows|drink|sleep|lie|lying|laying|rest|sit|run|trot|gallop|turn/i.test(clipName(c));
+    const role = c === m.clips.idle ? 'game STAND' : c === m.clips.eat ? 'game EAT' : calm.includes(c) ? 'game CALM move' : '';
+    if (!role && !asked && !withUnused) continue;
+    add(`${role || 'NOT used in the game'}: ${clipName(c)}`, 'lineup', 'clip:' + clipName(c), 'quarter', THREE.MathUtils.clamp(c.duration, 4, 9));
+  }
+  add('LOOK AROUND: head turns left and right', 'lineup', m.clips.idle ? 'idle' : m.restClip ? 'idle' : 'walk', 'front', 9); steps.at(-1).look = true;
+  // the rest of what the game plays: getting up again (a clip run backwards) and the still stand of walk-only animals
+  for (const part of (m.extras || []).flat()) if (part.startsWith('-')) {
+    const c = m.clips['x:' + part.slice(1).replace(/\*$/, '')];
+    if (c) { add(`game CALM move, played backwards: ${clipName(c)}`, 'lineup', 'clip:' + clipName(c), 'quarter', THREE.MathUtils.clamp(c.duration, 4, 9)); steps.at(-1).back = true; }
+  }
+  if (!m.clips.idle && m.restClip) add('game STAND (still pose, no stand clip)', 'lineup', 'idle', 'quarter', 4);
+  return steps;
+}
+const CAMS = { side: [0, 1], front: [1, .02], back: [-1, .02], quarter: [.6, .8] };
+const textLayer = document.createElement('canvas');   // all words and foot letters; copied into the recording
+textLayer.style.cssText = 'position:fixed;inset:0;pointer-events:none';
+$('labels').before(textLayer);
+// the joints of each leg, from the foot bone up to where the legs meet the body, named from the top down
+function legsOf(body, m) {
+  const feet = feetOf(body, KINDS[m.kind].asset || m.kind), shared = new Map();
+  for (const f of feet) for (let b = f.parent; b?.isBone; b = b.parent) shared.set(b, (shared.get(b) || 0) + 1);
+  body.updateMatrixWorld(true);
+  const at = feet.map(f => body.worldToLocal(f.getWorldPosition(new THREE.Vector3())));
+  const mid = at.reduce((t, p) => t + p.z, 0) / (at.length || 1);
+  return feet.map((foot, i) => {
+    const bones = [foot];
+    let last = foot.getWorldPosition(new THREE.Vector3());
+    for (let b = foot.parent; b?.isBone && shared.get(b) === 1 && bones.length < 4; b = b.parent) {
+      if (/twist|roll|clav|collar|pelvis|spine|scap/i.test(b.name)) continue;
+      const p = b.getWorldPosition(new THREE.Vector3());
+      if (p.distanceTo(last) < m.height * .04) continue;
+      bones.push(b); last = p;
+    }
+    const front = feet.length > 2 && at[i].z > mid;
+    bones.reverse();
+    const names = (front ? ['shoulder', 'elbow', 'wrist'] : ['hip', 'knee', 'ankle']).slice(0, bones.length);
+    let toe = null, far = m.height * .02;   // the end of the foot: the furthest bone under the foot bone
+    const ankle = foot.getWorldPosition(new THREE.Vector3());
+    foot.traverse(b => { const d = b !== foot && b.isBone ? b.getWorldPosition(new THREE.Vector3()).distanceTo(ankle) : 0; if (d > far) { far = d; toe = b; } });
+    if (toe) { bones.push(toe); names[bones.length - 1] = 'foot'; }
+    return { bones, names };
+  });
+}
+const OSTRICH_NECK = "12_066";
+function neckOf(body, m) {
+  let head = headOf(body, m.kind);
+  if (m.kind === 'ostrich') {   // numbered bones only: follow the neck bone to its highest end
+    head = body.getObjectByName(OSTRICH_NECK);
+    let top = -Infinity;
+    head?.traverse(b => { const y = b.getWorldPosition(new THREE.Vector3()).y; if (b.isBone && y > top) { top = y; head = b; } });
+  }
+  if (!head) return null;
+  const bones = [head];
+  for (let b = head.parent; b?.isBone && bones.length < 12; b = b.parent) {
+    bones.push(b);
+    if (!/neck|head/i.test(b.name) && m.kind !== 'ostrich') break;
+    if (m.kind === 'ostrich' && b.name === OSTRICH_NECK) break;
+  }
+  bones.reverse();
+  const names = []; names[0] = 'neck'; names[bones.length - 1] = 'head';
+  return { bones, names, colors: ['#ff9d1f', ...Array(Math.max(0, bones.length - 2)).fill('#ff9d1f'), '#7dff3a'] };
+}
+function drawLegs(g, c, cam, x, y, cw, ch, size) {
+  const p = new THREE.Vector3(), words = c.cam !== 'front' && c.cam !== 'back';
+  g.save(); g.beginPath(); g.rect(x, y, cw, ch); g.clip();
+  g.font = `${Math.max(9, size - 3)}px system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (const leg of [...c.legs, c.neck].filter(Boolean)) {
+    const pts = leg.bones.map(b => { b.getWorldPosition(p).project(cam); return [x + (p.x + 1) / 2 * cw, y + (1 - p.y) / 2 * ch]; });
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke();
+    pts.forEach(([a, b], i) => {
+      g.fillStyle = (leg.colors || ['#ff4fd8', '#00e5ff', '#ffe600', '#ffffff'])[i]; g.strokeStyle = '#1d2630';
+      g.beginPath(); g.arc(a, b, Math.max(3, size / 3), 0, 7); g.fill(); g.stroke();
+      if (words && leg.names[i]) { g.lineWidth = 3; g.strokeText(leg.names[i], a + 6, b); g.fillText(leg.names[i], a + 6, b); g.lineWidth = 2; }
+    });
+  }
+  g.restore();
+}
+function makeCell(m, step, n) {
+  const { body, inner } = cloneAnimal(m);
+  const meshes = []; inner.traverse((o) => { if (o.isMesh) { o.castShadow = true; meshes.push(o); } });
+  meshes.forEach((mesh, i) => { mesh.material = (look === 'toon' ? m.toon : m.own)[i] ?? mesh.material; });
+  body.rotation.y = Math.PI / 2; scene.add(body);
+  const legs = legsOf(body, m), neck = neckOf(body, m);
+  const travel = step.view === 'track', mixer = new THREE.AnimationMixer(inner);
+  const named = step.move.startsWith('clip:') ? m.all.find(c => clipName(c) === step.move.slice(5)) : null;
+  const clip = named || (step.move === 'idle' ? m.clips.idle || m.restClip : m.clips.walk), act = mixer.clipAction(clip);
+  act.play();
+  if (clip === m.restClip) { act.time = m.restTime; act.timeScale = 0; }
+  else if (clip === m.clips.walk) act.timeScale = walkRate(m, m.kind, travel ? gameSpeed(m.kind) : undefined);
+  else if (step.back) { act.timeScale = -1; act.time = clip.duration; }
+  else act.timeScale = clip === m.clips.idle || clip === m.clips.eat ? KINDS[m.kind].calm ?? 1 : 1;
+  const turning = step.look ? makeLook(body, m.kind) : null;
+  return { m, body, legs, neck, look: turning, age: 0, mixer, act, travel, turn: step.turn || 0, n, cam: step.cam || 'side', title: step.title, dur: step.dur, camera: new THREE.PerspectiveCamera(32, 1, .1, 600) };
+}
+function showPage(i) {
+  clearCells();
+  if (rec) {
+    const need = videoSeconds(dbg.steps.slice(i * 6, i * 6 + 6));
+    if (rec.seconds && rec.seconds + need > PART) { rec.media.stop(); startRecorder(++dbg.part); }
+    if (rec) rec.seconds += need;
+  }
+  dbg.i = i; dbg.t = 0;
+  dbg.cells = dbg.steps.slice(i * 6, i * 6 + 6).map((st, k) => makeCell(dbg.m, st, i * 6 + k + 1));
+  const at = clockText(rec ? (performance.now() - rec.started) / 1000 : 0);
+  rec?.notes.push(`${nameOf(dbg.m.kind)}, screen ${i + 1} (from ${at}): ` + dbg.cells.map(c => `#${c.n} ${c.title}`).join('; '));
+}
+const PART = 270;   // seconds: the free Gemini app takes only short videos
+const videoSeconds = (steps) => { let t = 0; for (let i = 0; i < steps.length; i += 6) t += Math.max(...steps.slice(i, i + 6).map(x => x.dur)) / SLOW; return t; };
+const lacking = (steps) => [['eating', /eat|graz|feed|brows/i], ['drinking', /drink/i], ['sleeping or lying', /sleep|lie|lying|laying/i], ['running', /run|trot|gallop/i]]
+  .filter(([, re]) => !steps.some(x => re.test(x.title))).map(([w]) => w);
+function nextAnimal() {
+  const m = dbg.queue.shift();
+  if (!m) return stopDebug();
+  clearCells();
+  const steps = debugSteps(m);
+  if (!steps.length) return nextAnimal();
+  const need = videoSeconds(steps);
+  if (dbg.record && (!rec || rec.seconds + Math.min(need, PART) > PART)) {
+    if (rec) rec.media.stop();
+    startRecorder(++dbg.part);
+    if (!rec) return stopDebug();
+  }
+  if (rec) { const no = lacking(steps); if (no.length) rec.notes.push(`${nameOf(m.kind)} has no movement for: ${no.join(', ')}.`); }
+  dbg.m = m; dbg.steps = steps;
+  showPage(0);
+}
+function clearCells() {
+  for (const c of dbg?.cells || []) { const o = OV.get(c.body); if (o) dropOverlay(c.body, o); scene.remove(c.body); c.mixer.stopAllAction(); }
+  for (const k of marks) k.mesh.visible = false;
+  if (dbg) dbg.cells = [];
+}
+async function startDebug(list, record) {
+  await go({ view: 'lineup', pick: list[0].kind });
+  skelMode = 'over'; marksOn = true;
+  for (const a of shown) { a.body.visible = false; a.label.style.display = 'none'; }
+  $('parts').replaceChildren();
+  document.body.classList.add('touring');
+  $('stats').style.display = 'none'; $('panel').classList.remove('open');
+  renderer.setSize(innerWidth, innerHeight);
+  dbg = { queue: [...list], record, part: 0, m: null, steps: [], i: 0, t: 0, cells: [] };
+  nextAnimal();
+}
+// the game also has lion prides on lion_walk, which the line-up leaves out
+const everyAnimal = async () => [...loaded, await loadKind('lion_walk').catch(() => null)].filter(Boolean);
+function stopDebug() {
+  skelMode = 'off';
+  if (rec) { rec.media.stop(); rec = null; }
+  clearCells(); dbg = null;
+  textLayer.getContext('2d').clearRect(0, 0, textLayer.width, textLayer.height);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  document.body.classList.remove('touring');
+  $('stats').style.display = '';
+  size(); apply(true);
+}
+function debugFrame(real) {
+  const dt = real * SLOW, W = innerWidth, H = innerHeight;
+  const pages = Math.ceil(dbg.steps.length / 6);
+  // one screen lasts as long as its longest movement (shorter ones repeat)
+  if ((dbg.t += dt) >= Math.max(...dbg.cells.map(c => c.dur))) { if (dbg.i + 1 >= pages) return nextAnimal(); showPage(dbg.i + 1); }
+  for (const c of dbg.cells) {
+    if (c.look) stepLook(c.look, c.mixer, dt, 1, c.look.max * Math.sin((c.age += dt) * 1.4));
+    else c.mixer.update(dt);
+    if (c.travel) {
+      const v = gameSpeed(c.m.kind);
+      c.body.rotation.y += c.turn * v / Math.max(.5, c.m.length * .7) * dt;   // radius = the game's tightest turn (savanna-animals.js)
+      c.body.position.x += Math.sin(c.body.rotation.y) * v * dt; c.body.position.z += Math.cos(c.body.rotation.y) * v * dt;
+    }
+    c.body.visible = true; c.body.updateMatrixWorld(true);
+  }
+  updateOverlays(dbg.cells.map(c => ({ body: c.body, m: c.m, kind: c.m.kind, travel: c.travel })), dt, true);
+  updateMarks(dt);
+  if (textLayer.width !== W || textLayer.height !== H) { textLayer.width = W; textLayer.height = H; renderer.setSize(W, H); }
+  const g = textLayer.getContext('2d'), head = 44, cols = W > H ? 3 : 2, rows = Math.ceil(6 / cols);
+  const cw = Math.floor(W / cols), ch = Math.floor((H - head) / rows);
+  const size = Math.max(10, Math.min(15, Math.round(cw / 28)));
+  g.clearRect(0, 0, W, H);
+  renderer.setScissorTest(true);
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear();
+  const marked = marks.filter(k => k.mesh.visible);
+  const p = new THREE.Vector3(), words = (text, x, y, max) => {
+    g.fillStyle = '#1d2630'; g.fillRect(x - 4, y - 2, Math.min(max, g.measureText(text).width) + 8, size * 1.35);
+    g.fillStyle = '#eef3f6'; g.fillText(text, x, y, max);
+  };
+  dbg.cells.forEach((c, i) => {
+    const x = (i % cols) * cw, y = head + Math.floor(i / cols) * ch;
+    for (const other of dbg.cells) {
+      const on = other === c, o = OV.get(other.body);
+      other.body.visible = on;
+      if (o) { for (const f of o.feet) f.dot.visible = on; if (o.head) o.head.dot.visible = false; o.helper.visible = on; }
+    }
+    for (const k of marked) k.mesh.visible = c.travel;
+    const m = c.m, cam = c.camera, [dx, dz] = CAMS[c.cam], n = Math.hypot(dx, dz);
+    cam.aspect = cw / ch; cam.updateProjectionMatrix();
+    const end = c.cam === 'front' || c.cam === 'back', wide = end ? m.width * 1.2 : m.length * (c.cam === 'side' ? 1.22 : 1.08);   // up close (owner 2026-12-03): the animal fills its box
+    const half = Math.tan(cam.fov * Math.PI / 360);
+    const d = Math.max(m.height * 1.18 / (2 * half), wide / (2 * half * cam.aspect)) + m.length * (end ? .5 : .12);
+    const at = c.body.position;
+    cam.position.set(at.x + d * dx / n, m.height * .5 + d * (c.turn ? .45 : .14), at.z + d * dz / n);
+    cam.lookAt(at.x, m.height * .55, at.z);
+    ground.position.set(Math.round(at.x / 20) * 20, 0, Math.round(at.z / 20) * 20);
+    sun.target.position.set(at.x, 0, at.z); sun.position.copy(sun.target.position).add(sunOffset);
+    renderer.setViewport(x, H - y - ch, cw, ch); renderer.setScissor(x, H - y - ch, cw, ch);
+    renderer.render(scene, cam);
+    g.strokeStyle = '#1d2630'; g.lineWidth = 2; g.strokeRect(x, y, cw, ch);
+    drawLegs(g, c, cam, x, y, cw, ch, size);
+    g.font = `bold ${size - 1}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const f of OV.get(c.body)?.feet || []) {
+      p.copy(f.dot.position).project(cam);
+      const fx = x + (p.x + 1) / 2 * cw, fy = y + (1 - p.y) / 2 * ch - size;
+      g.fillStyle = '#1d2630'; g.fillRect(fx - size * .85, fy - size * .6, size * 1.7, size * 1.2);
+      g.fillStyle = '#ffffff'; g.fillText(f.name, fx, fy);
+    }
+    g.font = `${size}px system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top';
+    words(`#${c.n} ${c.title}`, x + 8, y + 7, cw - 16);
+    words(`${c.act.time.toFixed(1)} of ${c.act.getClip().duration.toFixed(1)} s` + (c.travel ? ` | foot slide ${slideCm(c.body)}` : ''), x + 8, y + 9 + size * 1.35, cw - 16);
+  });
+  for (const k of marked) k.mesh.visible = true;
+  g.fillStyle = '#1d2630'; g.fillRect(0, 0, W, head);
+  g.fillStyle = '#eef3f6'; g.font = `${Math.max(11, Math.min(15, Math.round(W / 60)))}px system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillText(`${nameOf(dbg.m.kind)} | screen ${dbg.i + 1} of ${pages} | HALF SPEED`, 10, 5, W - 20);
+  g.fillText('feet FL FR BL BR | red dot = on the ground, green = in the air | red smear = foot sliding | leg joints: pink hip/shoulder, blue knee/elbow, yellow ankle/wrist, white foot | orange neck, green head', 10, 24, W - 20);
+  if (rec) { rec.g.drawImage(renderer.domElement, 0, 0, rec.canvas.width, rec.canvas.height); rec.g.drawImage(textLayer, 0, 0, rec.canvas.width, rec.canvas.height); }
+}
+const GEMINI = (notes) => `This video shows animals from a 3D game (three.js). Each screen holds up to six boxes; every box on a screen is the same animal (named at the top) doing a different movement (boxes marked NOT used are extra clips in the model file), played at HALF the real speed (judge speed with that in mind). Each box has a number and a name. Dots follow the feet (FL front left, FR front right, BL back left, BR back right; red = counted as on the ground, green = in the air; this is a rough automatic guess). White lines with coloured dots show each leg: pink = hip or shoulder, blue = knee or elbow, yellow = ankle or wrist, white = end of the foot, orange = neck, green = head. The thin multicoloured lines are the whole skeleton (tail, ears, trunk too). Judge whether each joint bends the right way and by a natural amount. In the box where the animal travels, a white spot is where a foot landed and a red smear means it slid. The goal is perfect, natural movement with nothing odd.
+
+Check every box like an animator: legs bending the wrong way, joints or feet that look broken or folded, feet sliding, floating or sinking, legs crossing through each other or the body, wrong footfall order, jerks or jumps (note: a movement that goes from one pose to another, such as lying down, jumps when it repeats; that is expected), stretched or torn skin, head, neck, ears, trunk or tail doing something unnatural. For each problem give: animal, box number, time in the video, which leg or part, what is wrong and what it should look like. Worst first. Say which boxes look fine. Do not guess about what you cannot see clearly.
+
+Boxes in this video:
+` + notes.join('\n');
+const clockText = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function startRecorder(part) {
+  rec = null;
+  const notes = [], name = dbg.queue.length || part > 1 ? 'part-' + part : dbg.m?.kind || 'part-' + part;
+  const canvas = document.createElement('canvas'), k = Math.min(1, 1280 / Math.max(innerWidth, innerHeight));
+  canvas.width = Math.round(innerWidth * k / 2) * 2; canvas.height = Math.round(innerHeight * k / 2) * 2;
+  const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) { $('recHint').textContent = 'This browser cannot record. Use your screen recorder with "Watch only".'; return; }
+  const media = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 5e6 }), parts = [];
+  media.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+  media.onstop = () => {
+    const blob = new Blob(parts, { type: media.mimeType }), file = `animals-debug-${name}.${type.includes('mp4') ? 'mp4' : 'webm'}`;
+    const save = document.createElement('button'), copy = document.createElement('button');
+    save.textContent = `Save video ${part} (${(blob.size / 1e6).toFixed(0)} MB)`; copy.textContent = 'Copy text ' + part;
+    save.onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = file; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    };
+    copy.onclick = () => copyText(GEMINI(notes));
+    $('parts').append(save, copy);
+    if (!dbg) $('panel').classList.add('open');
+  };
+  rec = { canvas, g: canvas.getContext('2d'), media, notes, seconds: 0, started: performance.now() };
+  media.start(1000);
+}
+const pickedModel = () => loaded.find(m => m.kind === pick) || loaded[0];
+$('recOne').onclick = () => startDebug([pickedModel()], true);
+$('playOne').onclick = () => startDebug([pickedModel()], false);
+$('playAll').onclick = async () => startDebug(await everyAnimal(), false);
+$('recAll').onclick = async () => startDebug(await everyAnimal(), true);
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); $('recHint').textContent = 'Copied. Paste it into Gemini with that video.'; }
+  catch {   // the phone link is plain http, where the clipboard is not allowed: show the text to copy by hand
+    let box = $('notesBox');
+    if (!box) { box = document.createElement('textarea'); box.id = 'notesBox'; box.rows = 8; box.style.width = '100%'; $('recHint').after(box); }
+    box.value = text; box.select();
+  }
+}
+buttons($('unused'), [['Leave out', false], ['Include', true]], () => withUnused, (v) => { withUnused = v; });
+
+async function nextStep() {
+  if (!tour) return;
+  if (++tour.i >= tour.steps.length) return stopTour();
+  const s = tour.steps[tour.i];
+  tour.t = 0; tour.busy = true;
+  await go({ view: s.view, pick: s.pick, move: s.move ?? 'walk', beh: s.beh ?? beh });
+  if (tour) tour.busy = false;
+}
+function stopTour() {
+  tour = null;
+  document.body.classList.remove('touring');
+  document.body.classList.toggle('video', skelMode !== 'off');
+  size(); if (view === 'lineup') fit(); paintAll();
+}
+$('tourAll').onclick = () => startTour(null);
+$('tourOne').onclick = () => startTour(loaded.some(m => m.kind === pick) ? pick : loaded[0].kind);
+$('tourStop').onclick = () => dbg ? stopDebug() : stopTour();
+
+// on a wide screen the settings panel (300 px) sits on the right: centre the picture in the space left of it
+function size() {
+  const w = innerWidth, h = innerHeight, side = w >= 768 && !tour ? 300 : 0;
+  renderer.setSize(w, h);
+  // a virtual frame side px wider, seen from side px in: its middle lands in the middle of the free space
+  camera.aspect = (w + side) / h; visAspect = (w - side) / h;
+  if (side) camera.setViewOffset(w + side, h, side, 0, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+var visAspect = 1;
+addEventListener('resize', () => { if (dbg) return; size(); if (view === 'lineup') fit(); }); size();
+if (pick === 'flock') await makeFlock();
+document.body.classList.toggle('video', skelMode !== 'off');
+await go({});
+if (q.get('debug') === 'all') everyAnimal().then(list => startDebug(list, q.get('record') === '1'));
+const wanted = (q.get('debug') || '').split(',').filter(k => k && k !== 'all');
+if (wanted.length) everyAnimal().then(list => { const asked = wanted.map(k => list.find(m => m.kind === k)).filter(Boolean); if (asked.length) startDebug(asked, q.get('record') === '1'); });
+if (q.get('tour')) startTour(q.get('tour') === 'one' && pick !== 'all' ? pick : null);
+
+const clock = new THREE.Clock(), v = new THREE.Vector3(), sunOffset = sun.position.clone();
+let captionT = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (dbg) return debugFrame(dt);
+  if (view === 'track') updateTrack(dt);
+  if (view !== 'beh') for (const a of shown) if (a.body.visible) {
+    a.mixer.update(dt);
+    if (stepsOn && view === 'lineup' && move === 'walk' && pick === a.m.kind && a.m.footfalls.length) {
+      const [take] = soundTakes(animalFootsteps(pick));
+      if (take && a.now) updateFootfalls(a, a.now, () => playSound(take, true));
+    }
+  }
+  if (view === 'beh' && game) { game.api.update(camera, dt, game.mode, game.shot, true); follow(dt); }
+  if (flock && pick === 'flock' && view === 'lineup') {
+    flock.update(camera, dt);
+    const f = flock.info;
+    controls.target.lerp(v.set(f.x, f.y, f.z), 0.05);
+    if (camera.position.distanceTo(controls.target) > 400 || camera.position.y < 1) camera.position.set(f.x + 20, f.y - 15, f.z + 110);
+  }
+  // ground and sun shadow follow what we look at (the waterhole scenes are far from the line-up)
+  ground.position.set(Math.round(controls.target.x / 20) * 20, 0, Math.round(controls.target.z / 20) * 20);
+  sun.target.position.set(controls.target.x, 0, controls.target.z); sun.position.copy(sun.target.position).add(sunOffset);
+  controls.update();
+  const entries = view === 'beh' ? gameList().map(a => ({ body: a.body, m: a.m, kind: a.kind })) : view === 'lineup' && pick === 'flock' ? [] : shown.map(a => ({ body: a.body, m: a.m, kind: a.m.kind }));
+  updateOverlays(entries, dt, view !== 'lineup');
+  updateMarks(dt);
+  renderer.render(scene, camera);
+  if ((captionT -= dt) <= 0) { captionT = .25; caption(); }
+  if (tour && !tour.busy && (tour.t += dt) >= tour.steps[tour.i].dur) nextStep();
+  if (names && view !== 'beh') for (const a of shown) {
+    if (!a.body.visible) continue;
+    v.copy(a.body.position); v.y += a.m.height + 0.3; v.project(camera);
+    a.label.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; a.label.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+    a.label.style.visibility = v.z < 1 ? 'visible' : 'hidden';
+  }
+});
+window.__sandbox = { get rec() { return rec; }, get dbg() { return dbg; }, debugSteps, videoSeconds, loaded, camera, controls, shown, get flock() { return flock; }, fit, go, get game() { return game; }, get tour() { return tour; }, OV };
+window.__ready = true;
+</script>
+</body></html>

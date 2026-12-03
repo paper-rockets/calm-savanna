@@ -1,0 +1,518 @@
+[
+  {
+    "file": "cartoon_101.glb",
+    "preset": "CARTOON",
+    "seed": 101,
+    "triangles": 1244,
+    "vertices": 626,
+    "materials": 1,
+    "bytes": 31752
+  },
+  {
+    "file": "cartoon_114.glb",
+    "preset": "CARTOON",
+    "seed": 114,
+    "triangles": 1244,
+    "vertices": 626,
+    "materials": 1,
+    "bytes": 31752
+  },
+  {
+    "file": "cartoon_127.glb",
+    "preset": "CARTOON",
+    "seed": 127,
+    "triangles": 1244,
+    "vertices": 626,
+    "materials": 1,
+    "bytes": 31752
+  },
+  {
+    "file": "tall_201.glb",
+    "preset": "TALL",
+    "seed": 201,
+    "triangles": 1244,
+    "vertices": 626,
+    "materials": 1,
+    "bytes": 31744
+  },
+  {
+    "file": "tall_214.glb",
+    "preset": "TALL",
+    "seed": 214,
+    "triangles": 1244,
+    "vertices": 626,
+    "materials": 1,
+    "bytes": 31748
+  },
+  {
+    "file": "tall_227.glb",
+    "preset": "TALL",
+    "seed": 227,
+    "triangles": 1244,
+    "vertices": 626,
+    "materials": 1,
+    "bytes": 31744
+  },
+  {
+    "file": "spread_301.glb",
+    "preset": "SPREAD",
+    "seed": 301,
+    "triangles": 1244,
+    "vertices": 626,
+    "materials": 1,
+    "bytes": 31748
+  },
+  {
+    "file": "spread_314.glb",
+    "preset": "SPREAD",
+    "seed": 314,
+    "triangles": 1244,
+    "vertices": 626,
+    "materials": 1,
+    "bytes": 31752
+  },
+  {
+    "file": "spread_327.glb",
+    "preset": "SPREAD",
+    "seed": 327,
+    "triangles": 1244,
+    "vertices": 626,
+    "materials": 1,
+    "bytes": 31748
+  },
+  {
+    "file": "cluster_401.glb",
+    "preset": "CLUSTER",
+    "seed": 401,
+    "triangles": 1356,
+    "vertices": 688,
+    "materials": 1,
+    "bytes": 36960
+  },
+  {
+    "file": "cluster_414.glb",
+    "preset": "CLUSTER",
+    "seed": 414,
+    "triangles": 1356,
+    "vertices": 688,
+    "materials": 1,
+    "bytes": 36960
+  },
+  {
+    "file": "cluster_427.glb",
+    "preset": "CLUSTER",
+    "seed": 427,
+    "triangles": 1356,
+    "vertices": 688,
+    "materials": 1,
+    "bytes": 36960
+  },
+  {
+    "file": "cotton_901.glb",
+    "preset": "COTTON",
+    "seed": 901,
+    "triangles": 32044,
+    "vertices": 20426,
+    "materials": 1,
+    "bytes": 1404572
+  },
+  {
+    "file": "cotton_902.glb",
+    "preset": "COTTON",
+    "seed": 902,
+    "triangles": 32044,
+    "vertices": 20426,
+    "materials": 1,
+    "bytes": 1404572
+  },
+  {
+    "file": "baobab_1200.glb",
+    "preset": "BAOBAB",
+    "seed": 1200,
+    "triangles": 5928,
+    "vertices": 3146,
+    "materials": 1,
+    "bytes": 598792
+  },
+  {
+    "file": "baobab_1237.glb",
+    "preset": "BAOBAB",
+    "seed": 1237,
+    "triangles": 5928,
+    "vertices": 3146,
+    "materials": 1,
+    "bytes": 598792
+  },
+  {
+    "file": "slender_1274.glb",
+    "preset": "SLENDER",
+    "seed": 1274,
+    "triangles": 5368,
+    "vertices": 2852,
+    "materials": 1,
+    "bytes": 534884
+  },
+  {
+    "file": "bare_1311.glb",
+    "preset": "BARE",
+    "seed": 1311,
+    "triangles": 1480,
+    "vertices": 872,
+    "materials": 1,
+    "bytes": 65784
+  },
+  {
+    "file": "bare_1348.glb",
+    "preset": "BARE",
+    "seed": 1348,
+    "triangles": 1480,
+    "vertices": 872,
+    "materials": 1,
+    "bytes": 65784
+  },
+  {
+    "file": "acacia_1385.glb",
+    "preset": "ACACIA",
+    "seed": 1385,
+    "triangles": 4448,
+    "vertices": 2366,
+    "materials": 1,
+    "bytes": 432520
+  },
+  {
+    "file": "acacia_1422.glb",
+    "preset": "ACACIA",
+    "seed": 1422,
+    "triangles": 4448,
+    "vertices": 2366,
+    "materials": 1,
+    "bytes": 432664
+  },
+  {
+    "file": "shrub_1459.glb",
+    "preset": "SHRUB",
+    "seed": 1459,
+    "triangles": 954,
+    "vertices": 513,
+    "materials": 1,
+    "bytes": 92768
+  },
+  {
+    "file": "shrub_1496.glb",
+    "preset": "SHRUB",
+    "seed": 1496,
+    "triangles": 954,
+    "vertices": 513,
+    "materials": 1,
+    "bytes": 92768
+  },
+  {
+    "file": "grass_1533.glb",
+    "preset": "GRASS",
+    "seed": 1533,
+    "triangles": 480,
+    "vertices": 450,
+    "materials": 1,
+    "bytes": 38600
+  },
+  {
+    "file": "grass_1570.glb",
+    "preset": "GRASS",
+    "seed": 1570,
+    "triangles": 480,
+    "vertices": 450,
+    "materials": 1,
+    "bytes": 38600
+  },
+  {
+    "file": "aloe_1607.glb",
+    "preset": "ALOE",
+    "seed": 1607,
+    "triangles": 192,
+    "vertices": 180,
+    "materials": 1,
+    "bytes": 16128
+  },
+  {
+    "file": "slim_cartoon/teardrop_2001_forest.glb",
+    "preset": "TEARDROP",
+    "palette": "FOREST",
+    "seed": 2001,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 73628
+  },
+  {
+    "file": "slim_cartoon/teardrop_2018_lime.glb",
+    "preset": "TEARDROP",
+    "palette": "LIME",
+    "seed": 2018,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 55984
+  },
+  {
+    "file": "slim_cartoon/teardrop_2035_cream.glb",
+    "preset": "TEARDROP",
+    "palette": "CREAM",
+    "seed": 2035,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 59872
+  },
+  {
+    "file": "slim_cartoon/slim_oval_2101_forest.glb",
+    "preset": "SLIM_OVAL",
+    "palette": "FOREST",
+    "seed": 2101,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 73628
+  },
+  {
+    "file": "slim_cartoon/slim_oval_2118_sage.glb",
+    "preset": "SLIM_OVAL",
+    "palette": "SAGE",
+    "seed": 2118,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 56996
+  },
+  {
+    "file": "slim_cartoon/slim_oval_2135_blush.glb",
+    "preset": "SLIM_OVAL",
+    "palette": "BLUSH",
+    "seed": 2135,
+    "triangles": 1020,
+    "vertices": 520,
+    "materials": 1,
+    "bytes": 60740
+  },
+  {
+    "file": "slim_cartoon/slim_cloud_2201_forest.glb",
+    "preset": "SLIM_CLOUD",
+    "palette": "FOREST",
+    "seed": 2201,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 76176
+  },
+  {
+    "file": "slim_cartoon/slim_cloud_2218_lime.glb",
+    "preset": "SLIM_CLOUD",
+    "palette": "LIME",
+    "seed": 2218,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 57956
+  },
+  {
+    "file": "slim_cartoon/slim_cloud_2235_cream.glb",
+    "preset": "SLIM_CLOUD",
+    "palette": "CREAM",
+    "seed": 2235,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 63284
+  },
+  {
+    "file": "slim_cartoon/slim_wide_2301_forest.glb",
+    "preset": "SLIM_WIDE",
+    "palette": "FOREST",
+    "seed": 2301,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 76100
+  },
+  {
+    "file": "slim_cartoon/slim_wide_2318_sage.glb",
+    "preset": "SLIM_WIDE",
+    "palette": "SAGE",
+    "seed": 2318,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 60256
+  },
+  {
+    "file": "slim_cartoon/slim_wide_2335_blush.glb",
+    "preset": "SLIM_WIDE",
+    "palette": "BLUSH",
+    "seed": 2335,
+    "triangles": 1084,
+    "vertices": 556,
+    "materials": 1,
+    "bytes": 64292
+  },
+  {
+    "file": "jungle_mediterranean/jungle_broad_3101.glb",
+    "preset": "JUNGLE_BROAD",
+    "seed": 3101,
+    "triangles": 2772,
+    "vertices": 1442,
+    "materials": 1,
+    "bytes": 179880
+  },
+  {
+    "file": "jungle_mediterranean/jungle_broad_3120.glb",
+    "preset": "JUNGLE_BROAD",
+    "seed": 3120,
+    "triangles": 2772,
+    "vertices": 1442,
+    "materials": 1,
+    "bytes": 179412
+  },
+  {
+    "file": "jungle_mediterranean/jungle_emergent_3201.glb",
+    "preset": "JUNGLE_EMERGENT",
+    "seed": 3201,
+    "triangles": 3508,
+    "vertices": 1820,
+    "materials": 1,
+    "bytes": 228764
+  },
+  {
+    "file": "jungle_mediterranean/jungle_emergent_3220.glb",
+    "preset": "JUNGLE_EMERGENT",
+    "seed": 3220,
+    "triangles": 3508,
+    "vertices": 1820,
+    "materials": 1,
+    "bytes": 227792
+  },
+  {
+    "file": "jungle_mediterranean/strangler_fig_3301.glb",
+    "preset": "STRANGLER_FIG",
+    "seed": 3301,
+    "triangles": 3164,
+    "vertices": 1648,
+    "materials": 1,
+    "bytes": 189540
+  },
+  {
+    "file": "jungle_mediterranean/strangler_fig_3320.glb",
+    "preset": "STRANGLER_FIG",
+    "seed": 3320,
+    "triangles": 3164,
+    "vertices": 1648,
+    "materials": 1,
+    "bytes": 189652
+  },
+  {
+    "file": "jungle_mediterranean/banana_3401.glb",
+    "preset": "BANANA",
+    "seed": 3401,
+    "triangles": 1106,
+    "vertices": 699,
+    "materials": 1,
+    "bytes": 52332
+  },
+  {
+    "file": "jungle_mediterranean/banana_3420.glb",
+    "preset": "BANANA",
+    "seed": 3420,
+    "triangles": 1106,
+    "vertices": 699,
+    "materials": 1,
+    "bytes": 52328
+  },
+  {
+    "file": "jungle_mediterranean/fern_3501.glb",
+    "preset": "FERN",
+    "seed": 3501,
+    "triangles": 1314,
+    "vertices": 1215,
+    "materials": 1,
+    "bytes": 99440
+  },
+  {
+    "file": "jungle_mediterranean/fern_3520.glb",
+    "preset": "FERN",
+    "seed": 3520,
+    "triangles": 1314,
+    "vertices": 1215,
+    "materials": 1,
+    "bytes": 99440
+  },
+  {
+    "file": "jungle_mediterranean/fan_palm_3601.glb",
+    "preset": "FAN_PALM",
+    "seed": 3601,
+    "triangles": 1088,
+    "vertices": 916,
+    "materials": 1,
+    "bytes": 66828
+  },
+  {
+    "file": "jungle_mediterranean/fan_palm_3620.glb",
+    "preset": "FAN_PALM",
+    "seed": 3620,
+    "triangles": 1088,
+    "vertices": 916,
+    "materials": 1,
+    "bytes": 66828
+  },
+  {
+    "file": "jungle_mediterranean/fan_palm_cluster_3701.glb",
+    "preset": "FAN_PALM_CLUSTER",
+    "seed": 3701,
+    "triangles": 3264,
+    "vertices": 2748,
+    "materials": 1,
+    "bytes": 198128
+  },
+  {
+    "file": "jungle_mediterranean/fan_palm_cluster_3720.glb",
+    "preset": "FAN_PALM_CLUSTER",
+    "seed": 3720,
+    "triangles": 3264,
+    "vertices": 2748,
+    "materials": 1,
+    "bytes": 198128
+  },
+  {
+    "file": "jungle_mediterranean/cypress_3801.glb",
+    "preset": "CYPRESS",
+    "seed": 3801,
+    "triangles": 748,
+    "vertices": 378,
+    "materials": 1,
+    "bytes": 47672
+  },
+  {
+    "file": "jungle_mediterranean/cypress_3820.glb",
+    "preset": "CYPRESS",
+    "seed": 3820,
+    "triangles": 748,
+    "vertices": 378,
+    "materials": 1,
+    "bytes": 48548
+  },
+  {
+    "file": "jungle_mediterranean/coconut_3901.glb",
+    "preset": "COCONUT",
+    "seed": 3901,
+    "triangles": 3808,
+    "vertices": 3534,
+    "materials": 1,
+    "bytes": 240396
+  },
+  {
+    "file": "jungle_mediterranean/coconut_3920.glb",
+    "preset": "COCONUT",
+    "seed": 3920,
+    "triangles": 3888,
+    "vertices": 3576,
+    "materials": 1,
+    "bytes": 242388
+  }
+]

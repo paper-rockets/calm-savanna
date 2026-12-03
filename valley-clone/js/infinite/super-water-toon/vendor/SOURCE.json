@@ -1,0 +1,78 @@
+{
+  "source": "E:/Z Current Projects/Super Water Toon",
+  "copied": "2026-10-13",
+  "files": [
+    {
+      "file": "pro/js/ocean.js",
+      "sha256": "e221b54186b05f7b45bad6312e473559a75340eff0220d7f677e1051d1f1ce7e"
+    },
+    {
+      "file": "pro/js/terrain-bake.js",
+      "sha256": "e4ae1ef6e1d93c5704e6c7ce7663fe195ed84b4144e22e71c3f32f247cd7ccbf"
+    },
+    {
+      "file": "toon/js/toon-water.js",
+      "sha256": "f1130eb03a5b58b358c20f1e3e39b11f2e80c096e5463904259944d756afc3b6"
+    },
+    {
+      "file": "toon/js/toon-ground.js",
+      "sha256": "66d866d9e03df932c1e4a2c7fee0f1359944ef04ca8a5d85497fbd605d6370d7"
+    },
+    {
+      "file": "toon/js/drawn-water.js",
+      "sha256": "80a42839309c1b04b0afe32286844f8dbb7c73a3a4e36fc97638e3f7d96cab3e"
+    },
+    {
+      "file": "toon/js/toon-presets.js",
+      "sha256": "60a0f7d96043356aca85c5160136b8898bf138d5f644d6944cbe0eadcd5d5fba"
+    },
+    {
+      "file": "toon/js/quality.js",
+      "sha256": "6782412469521967e4c9fc6bde917d1f30e7d07cd9f04e889914dbae950362ac"
+    },
+    {
+      "file": "js/fft-ocean.js",
+      "sha256": "b7d5099f7d05381dd6f5d2edbe2c63cbafc8c125881a0df20c718b2319c64eec"
+    },
+    {
+      "file": "pro/js/ocean-material.js",
+      "sha256": "c7b12b62743569b47f3d40b9e6ac36011c25c7a608f57c126efc4b83d2f92f54"
+    },
+    {
+      "file": "pro/js/sky.js",
+      "sha256": "b737967fa3f66b4d79e76844e2fa2f6888aa16b096fd3b41518ccf2276326927"
+    },
+    {
+      "file": "pro/js/water-glsl.js",
+      "sha256": "b61de8e7e5663693a2fef465c1df9b4b8640b896fe5d9d0f117dd24f6bf2e669"
+    },
+    {
+      "file": "toon/js/toon-net.js",
+      "sha256": "3b8d6f2b080fe168a4f4fd510a3de56680d04c1eebe141148c9d8689cdd905ab"
+    },
+    {
+      "file": "toon/js/boat-waterline.js",
+      "sha256": "9e3c89f2035b3f38a27b9f7f72b84041548aae4d4f9ac0f6fc166f58df69e18a"
+    },
+    {
+      "file": "pro/js/foam-texture.js",
+      "sha256": "33a80a33390f0906e44193d498197c175ad1761f8945789a651b5a72575d3d17"
+    },
+    {
+      "file": "toon/js/toon-editor.js",
+      "sha256": "cac8d70afc5c87407e99799de7c0cee4b1be21548e9c4da6597d7646fdb3cd45"
+    },
+    {
+      "file": "toon/js/water-splash.js",
+      "sha256": "2e0b21b4bc4083df4fc3728561e07ae0179720c04c263327e3dc0130c76892c4"
+    },
+    {
+      "file": "pro/js/wake.js",
+      "sha256": "c108e94ba156fa59b83989cee517c0cd7efd24fd85dbfb5381afac54e327f8d8"
+    },
+    {
+      "file": "pro/js/wake-scale.js",
+      "sha256": "d40bbf274ee492d2d2f28e1f266e86d708d540989f8fafa9957da1d43a6781ca"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Terrain and grass sandbox</title>
+<!-- Movie-set sandbox (owner 2026-11-18): ONLY the Savanna painted ground and the tall grass, none of the rest of the app
+     (no sea, trees, animals, villages, post pass). Camera 1 is the game's regular start view (placeSavanna2Opening in
+     js/infinite/savanna-painted.js). Drag to look, wheel to zoom, WASD/arrows to move. Cameras 2 and 3 are the giraffe
+     shot and the lake shore from js/infinite/savanna-wildlife-views.js. -->
+<style>
+  :root { --panel: #1d2630; --line: #3a4a58; --text: #eef3f6; --accent: #e0b23a; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1cb9fa; font: 15px system-ui, sans-serif; color: var(--text); }
+  #view { position: fixed; inset: 0; touch-action: none; }
+  #stats { position: fixed; left: 10px; top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; white-space: pre; }
+  #cams { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; }
+  #cams button { min-height: 48px; min-width: 96px; padding: 0 14px; font-size: 15px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); white-space: nowrap; }
+  #cams button.on { background: var(--accent); color: #1d2630; border-color: var(--accent); }
+  @media (max-width: 767px) { #cams button { min-width: 0; flex: 1; } #cams { left: 10px; right: 10px; transform: none; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="view"></div>
+<div id="stats">loading</div>
+<div id="cams"></div>
+<script type="module" src="js/infinite/terrain-sandbox.js"></script>
+</body></html>

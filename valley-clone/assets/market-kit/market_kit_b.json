@@ -1,0 +1,533 @@
+[
+ {
+  "name": "agave_pot",
+  "tris": 915,
+  "size_m": [
+   0.66,
+   0.68,
+   1.0
+  ]
+ },
+ {
+  "name": "anchor_b",
+  "tris": 1261,
+  "size_m": [
+   1.01,
+   0.67,
+   1.0
+  ]
+ },
+ {
+  "name": "awning_stall_blue",
+  "tris": 3683,
+  "size_m": [
+   3.79,
+   1.38,
+   2.7
+  ]
+ },
+ {
+  "name": "awning_stall_red",
+  "tris": 2913,
+  "size_m": [
+   3.53,
+   1.61,
+   2.7
+  ]
+ },
+ {
+  "name": "barrel_mid",
+  "tris": 230,
+  "size_m": [
+   0.52,
+   0.52,
+   0.7
+  ]
+ },
+ {
+  "name": "barrel_mini",
+  "tris": 194,
+  "size_m": [
+   0.38,
+   0.39,
+   0.55
+  ]
+ },
+ {
+  "name": "barrel_oak",
+  "tris": 296,
+  "size_m": [
+   0.95,
+   0.94,
+   1.0
+  ]
+ },
+ {
+  "name": "blue_bench",
+  "tris": 394,
+  "size_m": [
+   1.96,
+   0.84,
+   0.9
+  ]
+ },
+ {
+  "name": "blue_gate",
+  "tris": 288,
+  "size_m": [
+   2.05,
+   0.45,
+   1.2
+  ]
+ },
+ {
+  "name": "bottle_basket_b",
+  "tris": 360,
+  "size_m": [
+   0.28,
+   0.29,
+   0.5
+  ]
+ },
+ {
+  "name": "cart_wheel_b",
+  "tris": 256,
+  "size_m": [
+   1.06,
+   0.31,
+   1.1
+  ]
+ },
+ {
+  "name": "chain_bollard",
+  "tris": 783,
+  "size_m": [
+   0.94,
+   0.64,
+   1.3
+  ]
+ },
+ {
+  "name": "chair_wood",
+  "tris": 226,
+  "size_m": [
+   0.63,
+   0.55,
+   1.0
+  ]
+ },
+ {
+  "name": "covered_wagon",
+  "tris": 1799,
+  "size_m": [
+   2.68,
+   2.0,
+   1.7
+  ]
+ },
+ {
+  "name": "crate_goods",
+  "tris": 376,
+  "size_m": [
+   1.62,
+   1.12,
+   0.9
+  ]
+ },
+ {
+  "name": "crate_small",
+  "tris": 108,
+  "size_m": [
+   0.61,
+   0.62,
+   0.5
+  ]
+ },
+ {
+  "name": "crate_wide",
+  "tris": 226,
+  "size_m": [
+   1.12,
+   0.72,
+   0.6
+  ]
+ },
+ {
+  "name": "crates_pair",
+  "tris": 197,
+  "size_m": [
+   1.15,
+   1.15,
+   1.0
+  ]
+ },
+ {
+  "name": "flower_stand",
+  "tris": 1462,
+  "size_m": [
+   1.15,
+   0.75,
+   0.8
+  ]
+ },
+ {
+  "name": "gull",
+  "tris": 488,
+  "size_m": [
+   0.41,
+   0.44,
+   0.35
+  ]
+ },
+ {
+  "name": "hanging_signs",
+  "tris": 973,
+  "size_m": [
+   4.25,
+   1.84,
+   2.4
+  ]
+ },
+ {
+  "name": "lantern_small",
+  "tris": 433,
+  "size_m": [
+   0.28,
+   0.28,
+   0.45
+  ]
+ },
+ {
+  "name": "lantern_tall",
+  "tris": 418,
+  "size_m": [
+   0.29,
+   0.29,
+   0.6
+  ]
+ },
+ {
+  "name": "laundry_line_white",
+  "tris": 604,
+  "size_m": [
+   2.96,
+   1.94,
+   1.9
+  ]
+ },
+ {
+  "name": "lavender_box",
+  "tris": 1604,
+  "size_m": [
+   0.87,
+   0.65,
+   0.7
+  ]
+ },
+ {
+  "name": "lavender_pot",
+  "tris": 2019,
+  "size_m": [
+   1.35,
+   0.68,
+   0.8
+  ]
+ },
+ {
+  "name": "leaning_ladder",
+  "tris": 96,
+  "size_m": [
+   3.37,
+   0.99,
+   2.4
+  ]
+ },
+ {
+  "name": "lifebuoy",
+  "tris": 657,
+  "size_m": [
+   1.36,
+   0.7,
+   0.75
+  ]
+ },
+ {
+  "name": "lobster_chest",
+  "tris": 1508,
+  "size_m": [
+   1.06,
+   0.92,
+   0.6
+  ]
+ },
+ {
+  "name": "long_table",
+  "tris": 176,
+  "size_m": [
+   1.85,
+   1.1,
+   0.8
+  ]
+ },
+ {
+  "name": "net_basket",
+  "tris": 2823,
+  "size_m": [
+   1.12,
+   0.93,
+   0.6
+  ]
+ },
+ {
+  "name": "pink_flower_tub",
+  "tris": 1144,
+  "size_m": [
+   0.65,
+   0.67,
+   0.7
+  ]
+ },
+ {
+  "name": "plant_vase",
+  "tris": 785,
+  "size_m": [
+   0.72,
+   0.69,
+   0.8
+  ]
+ },
+ {
+  "name": "planter_shelf",
+  "tris": 1675,
+  "size_m": [
+   1.74,
+   0.91,
+   0.9
+  ]
+ },
+ {
+  "name": "post_rope",
+  "tris": 414,
+  "size_m": [
+   0.49,
+   0.49,
+   1.1
+  ]
+ },
+ {
+  "name": "red_flower_pot",
+  "tris": 186,
+  "size_m": [
+   0.73,
+   0.69,
+   0.7
+  ]
+ },
+ {
+  "name": "red_rose_pot",
+  "tris": 1420,
+  "size_m": [
+   0.59,
+   0.64,
+   0.7
+  ]
+ },
+ {
+  "name": "rope_coil_b",
+  "tris": 1343,
+  "size_m": [
+   0.56,
+   0.45,
+   0.3
+  ]
+ },
+ {
+  "name": "rope_pile",
+  "tris": 1171,
+  "size_m": [
+   0.86,
+   0.68,
+   0.3
+  ]
+ },
+ {
+  "name": "rowboat_b",
+  "tris": 388,
+  "size_m": [
+   2.89,
+   1.4,
+   0.9
+  ]
+ },
+ {
+  "name": "sacks_b",
+  "tris": 540,
+  "size_m": [
+   1.62,
+   1.43,
+   0.8
+  ]
+ },
+ {
+  "name": "small_bollard_ring",
+  "tris": 345,
+  "size_m": [
+   0.71,
+   0.57,
+   0.6
+  ]
+ },
+ {
+  "name": "stone_block",
+  "tris": 36,
+  "size_m": [
+   0.36,
+   0.27,
+   0.5
+  ]
+ },
+ {
+  "name": "stone_planter_low",
+  "tris": 1092,
+  "size_m": [
+   0.96,
+   0.53,
+   0.5
+  ]
+ },
+ {
+  "name": "stone_wall_low",
+  "tris": 88,
+  "size_m": [
+   1.88,
+   0.42,
+   0.7
+  ]
+ },
+ {
+  "name": "stone_well",
+  "tris": 3346,
+  "size_m": [
+   1.77,
+   1.56,
+   2.4
+  ]
+ },
+ {
+  "name": "stool_small",
+  "tris": 68,
+  "size_m": [
+   0.51,
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "name": "street_lamp",
+  "tris": 779,
+  "size_m": [
+   1.56,
+   0.59,
+   3.0
+  ]
+ },
+ {
+  "name": "stump_small",
+  "tris": 126,
+  "size_m": [
+   0.64,
+   0.62,
+   0.5
+  ]
+ },
+ {
+  "name": "table_stools",
+  "tris": 135,
+  "size_m": [
+   1.96,
+   1.11,
+   0.8
+  ]
+ },
+ {
+  "name": "tulip_tub",
+  "tris": 1573,
+  "size_m": [
+   0.64,
+   0.63,
+   0.8
+  ]
+ },
+ {
+  "name": "vase_blue_small",
+  "tris": 196,
+  "size_m": [
+   0.42,
+   0.42,
+   0.55
+  ]
+ },
+ {
+  "name": "vase_orange",
+  "tris": 196,
+  "size_m": [
+   0.43,
+   0.41,
+   0.55
+  ]
+ },
+ {
+  "name": "vase_terracotta",
+  "tris": 292,
+  "size_m": [
+   0.55,
+   0.52,
+   0.8
+  ]
+ },
+ {
+  "name": "vine_pergola",
+  "tris": 1253,
+  "size_m": [
+   3.87,
+   2.03,
+   2.4
+  ]
+ },
+ {
+  "name": "water_pump",
+  "tris": 556,
+  "size_m": [
+   1.06,
+   0.96,
+   1.6
+  ]
+ },
+ {
+  "name": "watering_can_b",
+  "tris": 398,
+  "size_m": [
+   0.59,
+   0.3,
+   0.45
+  ]
+ },
+ {
+  "name": "wood_fence",
+  "tris": 503,
+  "size_m": [
+   2.33,
+   0.45,
+   1.1
+  ]
+ },
+ {
+  "name": "wood_gate",
+  "tris": 505,
+  "size_m": [
+   2.78,
+   0.56,
+   1.6
+  ]
+ }
+]
