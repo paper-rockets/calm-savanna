@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- Claude test helper (2026-12-03): measures Gemini's claims on the animals with the game's own loading
+     (measureAnimal, walkRate, makeLook). Not part of the game. Open, then read window.__check(kind) in the console. -->
+<html><head><meta charset="utf-8"><title>Gemini claim check</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body><pre id="out">loading</pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KINDS, measureAnimal, cloneAnimal, makeLook, stepLook, walkRate } from './js/infinite/savanna-animal-model.js';
+
+const loader = new GLTFLoader();
+const cm = (m) => Math.round(m * 100);
+const v = new THREE.Vector3();
+
+function pose(mixer, action, body, t) { action.time = t; mixer.update(0); body.updateMatrixWorld(true); }
+
+function lowestSkin(skins, step = 4) {
+  const ys = [];
+  for (const s of skins) { s.skeleton.update(); for (let k = 0; k < s.geometry.attributes.position.count; k += step) ys.push(s.getVertexPosition(k, v).applyMatrix4(s.matrixWorld).y); }
+  ys.sort((a, b) => a - b);
+  return { min: ys[0], p15: ys[Math.floor(ys.length * .015)] };
+}
+
+window.__bones = async (kind, re) => {
+  const g = await loader.loadAsync('assets/savanna-animals/' + (KINDS[kind].asset || kind) + '.glb'), out = [], skinned = new Set();
+  g.scene.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.bones.forEach((b, i) => { const w = o.geometry.attributes.skinIndex, ww = o.geometry.attributes.skinWeight; for (let k = 0; k < w.count; k++) for (let c = 0; c < 4; c++) if (w.getComponent(k, c) === i && ww.getComponent(k, c) > .05) { skinned.add(b.name); return; } }); });
+  g.scene.traverse((o) => { if (o.isBone && re.test(o.name)) out.push(o.name + (skinned.has(o.name) ? '' : ' (moves no skin)')); });
+  return out;
+};
+window.__check = async (kind, extraClips = /drink|eat|attack|death|sleep|lie|idle2|^rest/i, footRe = null) => {
+  const k = KINDS[kind], asset = k.asset || kind;
+  const gltf = await loader.loadAsync('assets/savanna-animals/' + asset + '.glb');
+  const model = measureAnimal(gltf, kind);
+  const { body, inner } = cloneAnimal(model);
+  const mixer = new THREE.AnimationMixer(inner);
+  const H = model.height, N = 120;
+  const bones = []; inner.traverse((o) => { if (o.isBone) bones.push(o); });
+  const skins = []; inner.traverse((o) => { if (o.isSkinnedMesh) skins.push(o); });
+  const out = { kind, height: +H.toFixed(2), clipsInFile: gltf.animations.map((a) => a.name), used: Object.fromEntries(Object.entries(model.clips).map(([n, c]) => [n, c.name])) };
+
+  // ---- walk: find the feet (lowest swinging bone in each corner), slide at game speed, footfall order
+  const walk = model.clips.walk;
+  if (walk) {
+    const act = mixer.clipAction(walk).play();
+    const track = bones.map(() => ({ y: [], x: [], z: [] }));
+    for (let i = 0; i < N; i++) { pose(mixer, act, body, walk.duration * i / N); bones.forEach((b, j) => { b.getWorldPosition(v); track[j].y.push(v.y); track[j].x.push(v.x); track[j].z.push(v.z); }); }
+    act.stop();
+    const info = bones.map((b, j) => { const t = track[j], mn = Math.min(...t.y), mx = Math.max(...t.y); return { b, t, mn, range: mx - mn, x: t.x.reduce((s, a) => s + a, 0) / N, z: t.z.reduce((s, a) => s + a, 0) / N }; })
+      .filter((f) => footRe ? footRe.test(f.b.name) && f.range > .005 * H : f.mn < .1 * H && f.range > .02 * H);
+    const zMid = (Math.max(...info.map((f) => f.z)) + Math.min(...info.map((f) => f.z))) / 2;
+    const biped = /flamingo|ostrich/.test(kind);
+    const corners = biped ? { L: (f) => f.x > 0, R: (f) => f.x <= 0 } : { FL: (f) => f.z > zMid && f.x > 0, FR: (f) => f.z > zMid && f.x <= 0, BL: (f) => f.z <= zMid && f.x > 0, BR: (f) => f.z <= zMid && f.x <= 0 };
+    const rate = walkRate(model, kind), perCycle = k.stride;
+    out.walk = { clip: walk.name, seconds: +walk.duration.toFixed(2), legSpeed: +rate.toFixed(2), stride: perCycle, feet: {} };
+    for (const [name, test] of Object.entries(corners)) {
+      const c = info.filter(test).sort((a, b) => a.mn - b.mn)[0];
+      if (!c) { out.walk.feet[name] = 'no foot found'; continue; }
+      const { t, mn, range } = c, down = t.y.map((y) => y <= mn + .1 * range);
+      // stance runs (wrap round), slide = how far the foot drifts from where it landed, at game speed
+      const start = down.findIndex((d, i) => d && !down[(i + N - 1) % N]);
+      let worst = 0, strides = [], landings = [];
+      if (start >= 0) for (let s = 0; s < N; s++) {
+        const i0 = (start + s) % N;
+        if (!(down[i0] && !down[(i0 + N - 1) % N])) continue;
+        landings.push(+(i0 / N).toFixed(2));
+        let i = i0, n = 0, far = 0;
+        const W = (i, n) => [t.x[i], t.z[i] + perCycle * (i0 + n) / N];
+        const [x0, z0] = W(i0, 0);
+        while (down[i] && n < N) { const [x, z] = W(i, n); far = Math.max(far, Math.hypot(x - x0, z - z0)); i = (i + 1) % N; n++; }
+        worst = Math.max(worst, far);
+        const iEnd = (i0 + n - 1) % N; if (n > 2) strides.push(-(t.z[iEnd] - t.z[i0]) * N / (n - 1));
+      }
+      out.walk.feet[name] = { bone: c.b.name, slideCm: cm(worst), lands: landings, bestStride: strides.length ? +(strides.reduce((s, a) => s + a, 0) / strides.length).toFixed(2) : null };
+    }
+  }
+
+  // ---- idle: how much moves at all; feet off the ground
+  const head = bones.find((o) => /head/i.test(o.name) && !/nub|end|top|jaw|fore/i.test(o.name));
+  const moveOf = (clip) => {
+    const act = mixer.clipAction(clip).play(), first = [], most = bones.map(() => 0), headY = [];
+    for (let i = 0; i <= 40; i++) { pose(mixer, act, body, clip.duration * i / 40); bones.forEach((b, j) => { b.getWorldPosition(v); if (!i) first[j] = v.clone(); else most[j] = Math.max(most[j], v.distanceTo(first[j])); }); if (head) headY.push(head.getWorldPosition(v).y); }
+    act.stop();
+    const j = most.indexOf(Math.max(...most));
+    return { seconds: +clip.duration.toFixed(1), mostMovingBoneCm: cm(most[j]), bone: bones[j].name, headLowCm: headY.length ? cm(Math.min(...headY)) : null, headHighCm: headY.length ? cm(Math.max(...headY)) : null };
+  };
+  if (model.clips.idle) out.idle = moveOf(model.clips.idle);
+  if (model.clips.idle && footRe) {   // feet height above the ground while standing
+    const act = mixer.clipAction(model.clips.idle).play(); pose(mixer, act, body, 0); out.idleFeetCm = {};
+    bones.filter((b) => footRe.test(b.name)).forEach((b) => { out.idleFeetCm[b.name] = cm(b.getWorldPosition(v).y); }); act.stop();
+  }
+  if (model.clips.eat) out.eat = moveOf(model.clips.eat);
+
+  // ---- look around: which bones turn
+  const look = makeLook(body, kind);
+  out.look = { bones: look.bones.map((b) => b.name), maxDeg: Math.round(look.max * 57.3) };
+
+  // ---- clips that go to the ground: lowest skin point (cm, minus = under the ground) and start vs middle height
+  out.ground = {};
+  for (const clip of gltf.animations) {
+    const name = clip.name.replace(/^.*\|/, '');
+    if (!extraClips.test(name)) continue;
+    const act = mixer.clipAction(clip).play(); let low = Infinity, low15 = Infinity, tops = [];
+    for (let i = 0; i <= 24; i++) { pose(mixer, act, body, Math.min(clip.duration * i / 24, clip.duration - 1e-4)); const l = lowestSkin(skins, 8); low = Math.min(low, l.min); low15 = Math.min(low15, l.p15); tops.push(new THREE.Box3().setFromObject(body, true).max.y); }
+    act.stop();
+    out.ground[name] = { lowestCm: cm(low), lowestMostSkinCm: cm(low15), topStartCm: cm(tops[0]), topMinCm: cm(Math.min(...tops)), topEndCm: cm(tops.at(-1)), used: Object.values(model.clips).includes(clip) };
+  }
+  mixer.uncacheRoot(inner);
+  return out;
+};
+// still pictures: poses = [[kind, clipKey, timeFraction, dip, backwards]], drawn side by side, side-on
+window.__stills = async (poses) => {
+  const W = 360 * poses.length, Hh = 300, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setSize(W, Hh); r.setScissorTest(true); document.body.prepend(r.domElement);
+  for (let i = 0; i < poses.length; i++) {
+    const [kind, key, frac, dip = 0] = poses[i];
+    const g = await loader.loadAsync('assets/savanna-animals/' + (KINDS[kind].asset || kind) + '.glb'), m = measureAnimal(g, kind);
+    const { body, inner } = cloneAnimal(m); body.rotation.y = Math.PI / 2;
+    const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fd4ef');
+    scene.add(new THREE.HemisphereLight('#fff', '#a08050', 2.2), body);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshLambertMaterial({ color: '#c9a64a' })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    const clip = m.clips[key], mx = new THREE.AnimationMixer(inner), act = mx.clipAction(clip).play(), look = makeLook(body, kind);
+    act.time = clip.duration * frac; look.base = []; stepLook(look, mx, 0, 0, 0, dip); body.updateMatrixWorld(true);
+    const L = Math.max(m.length, m.height), cam = new THREE.PerspectiveCamera(30, 360 / Hh, .05, 100);
+    cam.position.set(0, m.height * .5, L * 2.6); cam.lookAt(0, m.height * .4, 0);
+    r.setViewport(i * 360, 0, 360, Hh); r.setScissor(i * 360, 0, 360, Hh); r.render(scene, cam);
+  }
+  return 'drawn';
+};
+window.__ready = true;
+document.getElementById('out').textContent = 'ready';
+</script></body></html>

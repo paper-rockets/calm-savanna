@@ -43,7 +43,7 @@ export function createSoftFocusPanel(s, view, { getFocus, onChange }) {
 <div class="sfBody">
 <label class="sfCheck"><input type="checkbox" id="sfOn"><span>Soft focus on</span></label>
 <h4>Focus</h4>
-<div class="sfRow"><button data-a="auto" id="sfAuto">Animals + tap</button><button data-a="manual" id="sfManual">Manual</button></div>
+<div class="sfRow"><button data-a="auto" id="sfAuto">Animals + tap</button><button data-a="centre" id="sfCentre">Centre</button><button data-a="manual" id="sfManual">Manual</button></div>
 <div class="sfSlider" id="sfDistRow"><span>Focus distance</span><em id="sfDistV"></em><input type="range" id="sfDist" min="0" max="1000" step="1"></div>
 <div class="sfNote">In focus now: <span class="sfNow" id="sfNow">--</span>. Animals + tap: sharp on the animal nearest the middle; tap an animal or the ground to focus there, tap the sky to go back.</div>
 <h4>Blur</h4>
@@ -66,7 +66,8 @@ export function createSoftFocusPanel(s, view, { getFocus, onChange }) {
   const fromM = (m) => Math.round(Math.log(Math.max(1, m)) / Math.log(500) * 1000);
   const sync = () => {
     $('sfOn').checked = !!s.dof; $('sfView').checked = !!view.focusView; $('sfGraded').checked = s.dofGraded !== false;
-    $('sfAuto').setAttribute('aria-pressed', String(s.dofFocusMode !== 'manual'));
+    $('sfAuto').setAttribute('aria-pressed', String(s.dofFocusMode !== 'manual' && s.dofFocusMode !== 'centre'));
+    $('sfCentre').setAttribute('aria-pressed', String(s.dofFocusMode === 'centre'));   // owner 2026-12-03 'autofocus centre' (like the DOF demo)
     $('sfManual').setAttribute('aria-pressed', String(s.dofFocusMode === 'manual'));
     $('sfDistRow').hidden = s.dofFocusMode !== 'manual';
     $('sfBack').setAttribute('aria-pressed', String(s.dofStyle !== 'lens'));
@@ -91,7 +92,7 @@ export function createSoftFocusPanel(s, view, { getFocus, onChange }) {
   panel.onclick = (e) => {
     const a = e.target.closest('button')?.dataset.a; if (!a) return;
     if (a === 'close') open(false);
-    if (a === 'auto' || a === 'manual') {
+    if (a === 'auto' || a === 'manual' || a === 'centre') {
       if (a === 'manual' && s.dofFocusMode !== 'manual') s.dofDistance = Math.round(getFocus() * 10) / 10;   // start from what is sharp now
       s.dofFocusMode = a; onChange(); sync();
     }

@@ -43,7 +43,7 @@ const GATOR = { ...SOURCE_PAINT, one: '#52733a', vary: 0.6, blur: 1.5, shade: [0
 // our model file (assets/savanna-animals/<name>.glb) -> its look in Contemplation
 export const ANIMAL_PAINT = {
   elephant_b: ELEPHANT, rhino_rebuilt: HEAVY, rhino_walk: HEAVY,
-  giraffe_motions: GIRAFFE, giraffe_rigged: { ...GIRAFFE, split: 0.41 },
+  giraffe_motions: GIRAFFE,
   zebra: ZEBRA,
   // 2026-11-25, owner on the sharper lion: 'lion no, he looks dirty': lions keep the old soft blur 3
   lion_b: { ...SOURCE_PAINT, blur: 3, palette: LION_B },
@@ -85,11 +85,15 @@ const FLAT_MAP = /* glsl */`
     float edge = max(0.00001, lookSoftness * 0.006);
     col = mix(secondColour, firstColour, 0.5 + 0.5 * smoothstep(0.0, edge, second - best));
   } else if ( flatSplit > 0.0 ) {
+    // each giraffe its own coat (owner 2026-12-03 'shift and shade spots', varyCoat below): the patch / line border moves up or
+    // down (bigger or smaller patches), wobbles with a noise fixed on the body (no texture seams), colours a bit darker or lighter
+    float sp = flatSplit + coatVary.y + ( vnoise( vObj * paintScale * 1.6 + coatVary.x ) - 0.5 ) * coatVary.z;
+    vec3 dk = flatDark * coatTone.x, lt = flatLight * coatTone.y;
     float edge = max( fwidth( lum ), 0.02 * lookSoftness );
-    col = mix( flatDark, flatLight, smoothstep( flatSplit - edge, flatSplit + edge, lum ) );
+    col = mix( dk, lt, smoothstep( sp - edge, sp + edge, lum ) );
     vec2 texels = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) );
     float tooFine = smoothstep( 12.0, 26.0, max( texels.x, texels.y ) );
-    col = mix( col, mix( flatDark, flatLight, smoothstep( flatSplit - 0.35, flatSplit + 0.35, lum ) ), tooFine );
+    col = mix( col, mix( dk, lt, smoothstep( sp - 0.35, sp + 0.35, lum ) ), tooFine );
   } else {
     float mean = dot( texture2D( map, vMapUv, 15.0 ).rgb, vec3( 0.3, 0.59, 0.11 ) );
     col = flatLight * clamp( mix( 1.0, lum / max( mean, 0.01 ), flatVary ), 0.6, 1.3 );
@@ -203,16 +207,18 @@ function paintMaterial(src, f, strokesScale) {
     paintShadeCol: { value: new THREE.Vector4(...raw(pt.shadeCol ?? '#000').toArray(), pt.shadeCol ? pt.shadeFlat : 0) },
     paintBySun: { value: pt.bySun ? 1 : 0 },
     paInvert: { value: 0 }, paExposure: { value: 0.9 },
+    coatVary: { value: new THREE.Vector4(0, 0, 0, 0) }, coatTone: { value: new THREE.Vector2(1, 1) },   // varyCoat: (seed, split shift, wobble), (dark x, light x)
   };
   m.userData.flat = u;
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u, { uPaintedSurfacePhase: PAINTED_SURFACE_PHASE, uNightLook: NIGHT_LOOK });
     shader.fragmentShader = 'uniform float lookSoftness;\nuniform vec3 flatPalette[4];\nuniform float flatPaletteMode, flatBlur, flatSplit, flatVary;\nuniform vec3 flatDark, flatLight, flatShade;\nuniform vec4 flatBounce;\n'
-      + 'uniform vec2 paintAt;\nuniform float paintWobble, paintDab, paintScale, paintSoftness, paintBySun;\nuniform vec3 paintSun;\nuniform vec4 paintShadeCol;\n' + NOISE
+      + 'uniform vec2 paintAt;\nuniform float paintWobble, paintDab, paintScale, paintSoftness, paintBySun;\nuniform vec3 paintSun;\nuniform vec4 paintShadeCol;\nuniform vec4 coatVary;\nuniform vec2 coatTone;\n' + NOISE
       + shader.fragmentShader.replace('#include <map_fragment>', FLAT_MAP).replace('#include <opaque_fragment>', PAINT);
     shader.vertexShader = 'varying vec3 vObj;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObj = position;');
   };
-  m.customProgramCacheKey = () => 'savanna-animal-paint-v11';
+  m.customProgramCacheKey = () => 'savanna-animal-paint-v12';
+  m.userData.remake = () => paintMaterial(src, f, strokesScale);   // a fresh copy with its own numbers (varyCoat)
   m.toneMapped = false;   // the reference page has no tone mapping; the colours are written exactly
   // tone-curve pre-inverse switched OFF (2026-11-16): it wrote very bright values for the animal pixels, and on the owner's
   // phone the glow pass spread them into a white-out of the far ground. Exact colour match comes later (owner: "fix elephant later").
@@ -221,6 +227,23 @@ function paintMaterial(src, f, strokesScale) {
   m.vertexColors = !!src.vertexColors;
   if (f.tint) { m.color.copy(raw(f.tint)).multiply(AS_PAINTED); m.vertexColors = false; }   // one flat colour (untextured models)
   return m;
+}
+
+// Give one cloned animal its own coat (owner 2026-12-03, giraffes: 'shift and shade spots'). r = a 0..1 random function.
+// Patches up to about 7 % bigger or smaller, their borders wobbled differently, patch colour 80-115 % and line colour 92-106 %.
+// The clone gets its own copies of the painted materials (same shader, so no extra compile).
+export function varyCoat(root, r) {
+  const seed = 200 * r(), shift = (r() - .5) * .14, wobble = .1 + .14 * r(), dark = .8 + .35 * r(), light = .92 + .14 * r();
+  const made = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material) || !o.material.userData.remake || !(o.material.userData.flat.flatSplit.value > 0)) return;
+    if (!made.has(o.material)) {
+      const m = o.material.userData.remake(), u = m.userData.flat;
+      u.coatVary.value.set(seed, shift, wobble, 0); u.coatTone.value.set(dark, light);
+      made.set(o.material, m);
+    }
+    o.material = made.get(o.material);
+  });
 }
 
 // swap every mesh of one loaded model (before it is cloned; clones share the materials) to the painted look

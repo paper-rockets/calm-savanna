@@ -6,7 +6,7 @@ import { updateFootfalls } from './savanna-animal-model.js';
 
 const TAU = 2 * Math.PI;
 const DRINK_TIP = 'proboscis09_end_049';
-const FOOT_NAMES = ['footl_037_47', 'footr_043_53'];
+const FOOT_NAMES = ['Feet_01_L_024', 'Feet_01_R_030'];   // flamingo_b's feet (2026-12-03: replaced the old flamingo, whose were footl_037_47 / footr_043_53)
 const ease = x => x * x * (3 - 2 * x);
 
 function birdRoute(lake, i) {

@@ -2,12 +2,13 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Animal sandbox</title>
+<link rel="icon" href="data:,">
 <!-- Every Savanna painted animal in one line-up (owner 2026-11-17: "show me all animals in sandbox with toon"). Same
      model files, sizes and move names as the game (js/infinite/savanna-animal-model.js KINDS / CLIPS) and the same toon paint
      (js/infinite/savanna-animal-paint.js paintAnimal), on gold ground under the Savanna painted sky, with the game's tone
      curve. Turn with the mouse / one finger, zoom with the wheel / two fingers. Settings: which animal (or all, or the
      bird flock from js/infinite/savanna-flock.js), which move, toon or the model's own look.
-     Address switches: ?animal=<model name>|all|flock, &move=walk|idle|eat|clip:<name>, &look=toon|original,
+     Address switches: ?animal=<model name>|all|flock, &move=walk|idle|eat|drink|clip:<name>, &look=toon|original,
      &view=lineup|track|beh, &beh=cross|curious|giraffes|flamingos|elephants|herd, &skeleton=off|over|bones, &tour=all|one
      Motion debug (owner 2026-11-21: "debug for all animals movements", "video debug mode, all skeleton parts, with
      visual markers"): Show = Line-up (every move in each model file), Walking track (a loop at game speed, legs matched
@@ -121,11 +122,19 @@ Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, n
 sun.shadow.bias = -0.0005;
 const ground = new THREE.Mesh(new THREE.CircleGeometry(800, 64).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#e0a830' }));
 ground.receiveShadow = true; scene.add(ground);
+const drinkWater = new THREE.Mesh(
+  new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2),
+  new THREE.MeshLambertMaterial({ color: '#4fa7b4' }),
+);
+drinkWater.scale.set(1.03, 1, 1.78);
+drinkWater.receiveShadow = true;
+drinkWater.visible = false;
+scene.add(drinkWater);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.minDistance = 1; controls.maxDistance = 600; controls.maxPolarAngle = Math.PI * 0.495;
 
 // ---- the animals, loaded and measured exactly as savanna-animal-model.js loadModel does ------------------------------
-const NAMES = { giraffe_calf: 'Giraffe calf', elephant_calf: 'Elephant calf', zebra: 'Zebra', elephant_b: 'Elephant B', giraffe_motions: 'Giraffe A', giraffe_rigged: 'Giraffe B',
+const NAMES = { giraffe_calf: 'Giraffe calf', elephant_calf: 'Elephant calf', zebra: 'Zebra', elephant_b: 'Elephant B', giraffe_motions: 'Giraffe A',
   rhino_rebuilt: 'Rhino A', rhino_walk: 'Rhino B',
   ostrich: 'Ostrich', hippo_a: 'Hippo A', hippo_b: 'Hippo B', flamingo: 'Flamingo', baboon: 'Baboon', hippo_calf: 'Baby hippo', rhino_calf: 'Baby rhino', gazelle: 'Gazelle', leopard: 'Leopard', alligator_a: 'Alligator A', alligator_b: 'Alligator B', lion_cotw: 'Lion big' };
 const kinds = Object.keys(KINDS).filter((k) => k !== 'lion_walk');   // 2026-11-22, owner: 'delete the lion' (sandbox only: the game still uses lion_walk for its prides)
@@ -150,7 +159,7 @@ const shown = [];
 // 2026-11-22, owner: 'update All button to show all' (20 animals crowded and overlapped): each size class wraps into several rows
 // (small 22 m wide, middle 34 m, big 40 m) and the rows are stacked in depth, so every animal and name has room.
 // 2026-11-22, owner: 'put animals together, group': one row per kind of animal (all elephants together, all lions, ...), biggest row first.
-const GROUPS = [['elephant_b', 'elephant_calf'], ['giraffe_motions', 'giraffe_rigged', 'giraffe_calf'], ['rhino_rebuilt', 'rhino_walk', 'rhino_calf'],
+const GROUPS = [['elephant_b', 'elephant_calf'], ['giraffe_motions', 'giraffe_calf'], ['rhino_rebuilt', 'rhino_walk', 'rhino_calf'],
   ['hippo_a', 'hippo_b', 'hippo_calf'], ['zebra', 'gazelle'], ['lion_cotw', 'leopard'], ['alligator_a', 'alligator_b'], ['baboon', 'flamingo'], ['ostrich']];
 const grouped = new Set(GROUPS.flat());
 const rows = [], rowZ = [], rowClass = [];
@@ -185,7 +194,7 @@ async function makeFlock() {
 }
 
 // ---- settings -------------------------------------------------------------------------------------------------
-const MOVES = ['walk', 'idle', 'eat'];
+const MOVES = ['walk', 'idle', 'eat', 'drink'];
 let audio, preview, stepsOn = false;
 const sounds = new Map();
 async function playSound(name, footfall = false) {
@@ -246,14 +255,38 @@ function use(a, clip, rate) {
   act.timeScale = rate;
   return changed;
 }
+function drinkingPreview(model) {
+  // The three baked poses match at their boundaries, so a single preview can play them without cross-fades.
+  const clips = ['StartDrinking', 'loopDrinking', 'loopDrinking', 'EndDrinking'].map(name =>
+    model.clips['x:' + name]);
+  const byTrack = clips.map(clip => new Map(clip.tracks.map(track => [track.name, track])));
+  const tracks = clips[0].tracks.map(first => {
+    const times = [], values = [], size = first.getValueSize();
+    let offset = 0;
+    byTrack.forEach((table, i) => {
+      const track = table.get(first.name);
+      const firstKey = i > 0 && track.times[0] === 0 ? 1 : 0;
+      for (let k = firstKey; k < track.times.length; k++) times.push(offset + track.times[k]);
+      values.push(...track.values.subarray(firstKey * size));
+      offset += clips[i].duration;
+    });
+    const joined = first.clone();
+    joined.times = Float32Array.from(times);
+    joined.values = Float32Array.from(values);
+    return joined;
+  });
+  return new THREE.AnimationClip('Drinking sequence', -1, tracks);
+}
 function lineupClip(a) {
+  if (move === 'drink' && a.m.kind === pick) return [a.drinkPreview ??= drinkingPreview(a.m), .9];
   if (move.startsWith('clip:')) {
     const c = a.m.all.find(x => clipName(x) === move.slice(5));
     return c ? [c, c === a.m.clips.walk ? walkRate(a.m, a.m.kind) : 1] : [a.m.clips.walk, 0];
   }
   if (move !== 'walk' && !a.m.clips[move] && a.m.restClip) return [a.m.restClip, 0];   // walk-only animal: the game's feet-down stand
+  if (move === 'eat' && !a.m.clips.eat && a.m.clips.idle) return [a.m.clips.idle, KINDS[a.m.kind].calm ?? 1];   // as the game: no eat clip = stand (2026-12-03)
   const clip = a.m.clips[move] || a.m.clips.walk;
-  return [clip, move !== 'walk' && !a.m.clips[move] ? 0 : clip === a.m.clips.walk ? walkRate(a.m, a.m.kind) : 1];
+  return [clip, move !== 'walk' && !a.m.clips[move] ? 0 : clip === a.m.clips.walk ? walkRate(a.m, a.m.kind) : KINDS[a.m.kind].calm ?? 1];   // calm: same slow standing as the game
 }
 const inTrack = (a) => view === 'track' && a.m.clips.walk && (pick === 'all' || pick === a.m.kind);
 function apply(refit) {
@@ -264,8 +297,14 @@ function apply(refit) {
     a.meshes.forEach((mesh, i) => { mesh.material = (look === 'toon' ? a.m.toon : a.m.own)[i] ?? mesh.material; });
     if (view === 'lineup') {
       const [clip, rate] = lineupClip(a);
-      if (use(a, clip, rate)) a.now.time = a.now.getClip().duration * ((shown.indexOf(a) * .37) % 1);
+      if (use(a, clip, rate) && clip !== a.drinkPreview) a.now.time = a.now.getClip().duration * ((shown.indexOf(a) * .37) % 1);
     }
+  }
+  const drinking = view === 'lineup' && move === 'drink' && pick === 'giraffe_motions';
+  drinkWater.visible = drinking;
+  if (drinking) {
+    const { position } = shown.find(a => a.m.kind === pick).body;
+    drinkWater.position.set(position.x + 1.90, .018, position.z);
   }
   if (flock) flock.setVisible(pick === 'flock' && view === 'lineup');
   $('moveBox').hidden = view !== 'lineup'; $('trackBox').hidden = view !== 'track'; $('behBox').hidden = view !== 'beh';
@@ -305,6 +344,13 @@ function showClips() {
   box.replaceChildren();
   const m = loaded.find(x => x.kind === pick);
   if (!m) { const n = document.createElement('div'); n.className = 'hint'; n.textContent = 'Pick one animal to see every move in its file.'; box.append(n); return; }
+  if (m.kind === 'giraffe_motions' && m.extras.some(steps => steps.includes('StartDrinking'))) {
+    const button = document.createElement('button');
+    button.textContent = 'Drink at the water';
+    button.classList.toggle('on', move === 'drink');
+    button.onclick = () => go({ move: 'drink', view: 'lineup' });
+    box.append(button);
+  }
   for (const c of m.all) {
     const bt = document.createElement('button'), role = roleOf(m, c);
     bt.textContent = clipName(c) + (role ? ' (' + role + ')' : '');
@@ -316,6 +362,12 @@ function showClips() {
 
 // ---- walking track: a loop (two straights, two turns) at the animal's game speed, legs matched to the ground ----
 const track = { list: [], L: 0, R: 0 };
+// Stride in game metres and the authored hoof contact phases of Rhino A's running clip.
+const RHINO_RUN = {
+  stride: 2.85,
+  stance: .37,
+  contacts: { L_Hand47_47_37: .94, R_Hand58_58_48: .08, L_Ball66_66_61: .76, R_Ball73_73_68: .61 },
+};
 const trackLine = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .55 }));
 trackLine.visible = false; scene.add(trackLine);
 const pt = { x: 0, z: 0, yaw: 0 };
@@ -333,10 +385,25 @@ function setupTrack() {
   if (list.length === 1) { const m = list[0].m; track.L = Math.max(10, 5 * m.length); track.R = Math.max(2.5, m.length); }
   else { const P = list.reduce((s, a) => s + a.m.length + 4, 0); track.R = P / (4 + 2 * Math.PI); track.L = 2 * track.R; }
   let cum = 0;   // nose-to-tail: each centre sits half of both lengths plus 4 m behind the one ahead
-  list.forEach((a, i) => { if (i) cum += (list[i - 1].m.length + a.m.length) / 2 + 4; a.track = { s: -cum, pause: 0, state: 'walk', speed: 0 }; });
+  list.forEach((a, i) => {
+    if (i) cum += (list[i - 1].m.length + a.m.length) / 2 + 4;
+    const run = list.length === 1 && a.m.kind === 'rhino_rebuilt' && move === 'clip:running'
+      ? a.m.all.find(c => clipName(c) === 'running')
+      : null;
+    if (run) {
+      a.mixer.stopAllAction();
+      a.now = null;
+    }
+    a.track = { s: -cum, pause: 0, state: 'walk', speed: 0, run };
+  });
   const P = 2 * track.L + 2 * Math.PI * track.R, pts = [];
-  for (let i = 0; i < 160; i++) { stadium(P * i / 160, track.L, track.R, pt); pts.push(new THREE.Vector3(pt.x, .03, pt.z)); }
-  trackLine.geometry.setFromPoints(pts); trackLine.visible = true;
+  if (list[0]?.track.run) {
+    track.L = Math.ceil(track.L * 2 / RHINO_RUN.stride) * RHINO_RUN.stride;
+    pts.push(new THREE.Vector3(-track.L / 2, .03, -track.R), new THREE.Vector3(track.L / 2, .03, -track.R));
+  } else {
+    for (let i = 0; i < 160; i++) { stadium(P * i / 160, track.L, track.R, pt); pts.push(new THREE.Vector3(pt.x, .03, pt.z)); }
+  }
+  trackLine.geometry.dispose(); trackLine.geometry = new THREE.BufferGeometry().setFromPoints(pts); trackLine.visible = true;
   updateTrack(0);
   if (list.length > 1) fitBox(new THREE.Box3(new THREE.Vector3(-track.L / 2 - track.R, 0, -track.R), new THREE.Vector3(track.L / 2 + track.R, 5, track.R)), true);
   else if (list.length) { const a = list[0], d = Math.max(7, a.m.length * 3.2 + a.m.height * 1.6); controls.target.set(a.body.position.x, a.m.height * .5, a.body.position.z); camera.position.set(controls.target.x + d * .25, a.m.height * .5 + d * .2, controls.target.z + d); controls.update(); }
@@ -345,21 +412,26 @@ function updateTrack(dt) {
   const single = track.list.length === 1, P = 2 * track.L + 2 * Math.PI * track.R;
   for (const a of track.list) {
     const T = a.track;
-    const speed = (single ? gameSpeed(a.m.kind) : .6) * speedK;
+    const walkingSpeed = single ? gameSpeed(a.m.kind) : .6;
+    const speed = (T.run ? RHINO_RUN.stride / T.run.duration : walkingSpeed) * speedK;
     if (T.pause > 0) {
       T.pause -= dt; T.state = 'stand'; T.speed = 0;
       use(a, a.m.clips.idle || a.m.restClip || a.m.clips.walk, a.m.clips.idle ? 1 : 0);
     } else {
       const before = T.s; T.s += speed * dt;
-      if (single) for (const stop of [track.L, P / 2 + track.L]) if (mod(before, P) < stop && mod(T.s, P) >= stop && mod(T.s, P) - stop < 1) T.pause = 3;
+      if (single && !T.run) for (const stop of [track.L, P / 2 + track.L]) if (mod(before, P) < stop && mod(T.s, P) >= stop && mod(T.s, P) - stop < 1) T.pause = 3;
       T.state = 'walk'; T.speed = speed;
-      use(a, a.m.clips.walk, walkRate(a.m, a.m.kind, speed));
+      if (T.run) use(a, T.run, speedK); else use(a, a.m.clips.walk, walkRate(a.m, a.m.kind, speed));
     }
-    stadium(T.s, track.L, track.R, pt);
+    if (T.run) {
+      if (T.s >= track.L) T.s -= track.L;
+      pt.x = T.s - track.L / 2; pt.z = -track.R; pt.yaw = Math.PI / 2;
+    } else stadium(T.s, track.L, track.R, pt);
     a.body.position.set(pt.x, 0, pt.z); a.body.rotation.y = pt.yaw;
   }
   if (single && dt) {   // the camera follows the walker
-    const a = track.list[0], tx = a.body.position.x, tz = a.body.position.z, k = 1 - Math.exp(-dt * 2);
+    const a = track.list[0], tx = a.body.position.x, tz = a.body.position.z;
+    const k = a.track.run && Math.abs(tx - controls.target.x) > track.L / 2 ? 1 : 1 - Math.exp(-dt * 2);
     const dx = (tx - controls.target.x) * k, dz = (tz - controls.target.z) * k;
     controls.target.x += dx; controls.target.z += dz; camera.position.x += dx; camera.position.z += dz;
   }
@@ -475,6 +547,7 @@ async function go(next = {}) {
   if (next.beh !== undefined) beh = next.beh;
   if (view !== 'lineup' && pick === 'flock') pick = 'all';
   if (pick === 'all' && move.startsWith('clip:')) move = 'walk';
+  if (move === 'drink' && !loaded.find(m => m.kind === pick)?.clips['x:StartDrinking']) move = 'walk';
   if (was === 'beh' && view !== 'beh') { clearGame(); camera.fov = 40; camera.updateProjectionMatrix(); }
   for (const a of shown) { a.body.position.copy(a.home); a.body.rotation.y = Math.PI / 2; a.track = null; }
   trackLine.visible = false; track.list = [];
@@ -504,9 +577,12 @@ $('close').onclick = () => $('panel').classList.remove('open');
 const HEADS = { giraffe_motions: 'Giraffe_Neck_TopSHJnt_021', giraffe_calf: 'Giraffe_Neck_TopSHJnt_021', zebra: 'Bip01_Head_025', elephant_calf: 'head1_head_014', elephant_b: 'head1_head_014' };
 const dotGeo = new THREE.SphereGeometry(1, 12, 8), discGeo = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
 const OV = new Map(), wv = new THREE.Vector3();
-function feetOf(body, asset) {
-  const pat = asset === 'ostrich' ? /^(8_020|7_033)$/ : FOOT_BONES[asset], gen = /(foot|hoof|toe|paw|ankle)/i, out = [];
-  body.traverse(o => { if (o.isBone && (pat ? pat.test(o.name) : gen.test(o.name) && !gen.test(o.parent?.name || ''))) out.push(o); });
+function feetOf(body, asset, rhinoRun = false) {
+  const pat = asset === 'ostrich' ? /^(8_020|7_033)$/ : FOOT_BONES[asset];
+  const gen = /(foot|hoof|toe|paw|ankle)/i, out = [];
+  const isFoot = rhinoRun ? (o) => Object.hasOwn(RHINO_RUN.contacts, o.name)
+    : pat ? (o) => pat.test(o.name) : (o) => gen.test(o.name) && !gen.test(o.parent?.name || '');
+  body.traverse(o => { if (o.isBone && isFoot(o)) out.push(o); });
   return out.slice(0, 8);
 }
 function headOf(body, kind) {
@@ -514,7 +590,7 @@ function headOf(body, kind) {
   if (!found) body.traverse(o => { if (!found && o.isBone && /head/i.test(o.name)) found = o; });
   return found;
 }
-function makeOverlay(body, m, kind) {
+function makeOverlay(body, m, kind, rhinoRun) {
   const helper = new THREE.SkeletonHelper(body);
   // Draw only the body's own bones (Gemini reviews 2026-11-21: stray lines from the belly to the ground on Hippo A,
   // rhinos, baboon; a line off Elephant B's tail). Bones that move no skin are left out: the root chain at the ground
@@ -536,8 +612,8 @@ function makeOverlay(body, m, kind) {
   const dot = (color) => { const d = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true })); d.renderOrder = 10; d.scale.setScalar(r); scene.add(d); return d; };
   const meshes = []; body.traverse(o => { if (o.isMesh) meshes.push(o); });
   const head = headOf(body, kind);
-  return { helper, meshes, r, slides: [], last: body.position.clone(), speed: 0,
-    feet: feetOf(body, KINDS[kind].asset || kind).map(bone => ({ bone, dot: dot('#38e06a'), min: Infinity, max: -Infinity, down: false, plant: new THREE.Vector3(), slide: 0, lastMark: new THREE.Vector3() })),
+  return { helper, meshes, r, rhinoRun, slides: [], last: body.position.clone(), speed: 0,
+    feet: feetOf(body, KINDS[kind].asset || kind, rhinoRun).map(bone => ({ bone, dot: dot('#38e06a'), min: Infinity, max: -Infinity, down: false, plant: new THREE.Vector3(), slide: 0, lastMark: new THREE.Vector3() })),
     head: head && { bone: head, dot: dot('#ffd23a') } };
 }
 function dropOverlay(body, o) {
@@ -572,10 +648,13 @@ function footName(body, f, all) {
 }
 function updateOverlays(entries, dt, moving) {
   const seen = new Set(), on = skelMode !== 'off';
-  for (const { body, m, kind, travel } of entries) {
+  for (const { body, m, kind, travel, runAction } of entries) {
     if (!body.visible || (!on && !(marksOn && moving) && !dbg)) continue;
+    const rhinoRun = Boolean(runAction);
+    const runPhase = runAction ? runAction.time / runAction.getClip().duration : 0;
     let o = OV.get(body);
-    if (!o) { OV.set(body, o = makeOverlay(body, m, kind)); body.updateMatrixWorld(true); for (const f of o.feet) f.name = footName(body, f, o.feet); }
+    if (o && o.rhinoRun !== rhinoRun) { dropOverlay(body, o); o = null; }
+    if (!o) { OV.set(body, o = makeOverlay(body, m, kind, rhinoRun)); body.updateMatrixWorld(true); for (const f of o.feet) f.name = footName(body, f, o.feet); }
     seen.add(body);
     o.helper.visible = on;
     o.meshes.forEach(x => { x.visible = skelMode !== 'bones'; });
@@ -587,7 +666,10 @@ function updateOverlays(entries, dt, moving) {
       const y = wv.y - body.position.y, k = Math.min(1, dt * .4);
       f.min = y < f.min ? y : f.min + (y - f.min) * k;
       f.max = y > f.max ? y : f.max + (y - f.max) * k;
-      const range = f.max - f.min, down = range > Math.max(.03, m.height * .012) && y <= f.min + .1 * range;   // lowest tenth of the foot bone's swing (it is an ankle, so it still rolls a little while the hoof is down)
+      const range = f.max - f.min;
+      const down = rhinoRun
+        ? mod(runPhase - RHINO_RUN.contacts[f.bone.name], 1) <= RHINO_RUN.stance
+        : range > Math.max(.03, m.height * .012) && y <= f.min + .1 * range;
       f.dot.visible = true; f.dot.position.copy(wv); f.dot.material.color.set(down ? '#ff3b30' : '#38e06a');
       if (moving && marksOn && (dbg ? travel : true)) {
         if (down && !f.down) { f.plant.copy(wv); f.slide = 0; f.lastMark.copy(wv); mark(wv.x, body.position.y, wv.z, o.r * 1.4, '#ffffff'); }
@@ -615,18 +697,24 @@ function caption() {
       const vis = shown.filter(a => a.body.visible);
       if (vis.length === 1 && vis[0].now) {
         const a = vis[0], c = a.now.getClip(), role = roleOf(a.m, c);
-        lines.push(`${nameOf(a.m.kind)} | move: ${clipName(c)}${role ? ' (' + role + ')' : ' (not used in the game)'} | ${a.m.all.indexOf(c) + 1} of ${a.m.all.length} in the file`);
-        lines.push(`time ${a.now.time.toFixed(1)} of ${c.duration.toFixed(1)} s | play speed x${a.now.timeScale.toFixed(2)} | on the spot`);
+        if (c === a.drinkPreview) lines.push(`${nameOf(a.m.kind)} | Drinking sequence`);
+        else {
+          lines.push(`${nameOf(a.m.kind)} | move: ${clipName(c)}${role ? ' (' + role + ')' : ' (not used in the game)'} | ${a.m.all.indexOf(c) + 1} of ${a.m.all.length} in the file`);
+          lines.push(`time ${a.now.time.toFixed(1)} of ${c.duration.toFixed(1)} s | play speed x${a.now.timeScale.toFixed(2)} | on the spot`);
+        }
       } else {
         const missing = vis.filter(a => !a.m.clips[move]).map(a => nameOf(a.m.kind));
-        lines.push(`${vis.length} animals | ${move === 'idle' ? 'Stand' : move === 'eat' ? 'Eat' : 'Walk'} on the spot` + (missing.length && move !== 'walk' ? ` | no such move (holds pose): ${missing.join(', ')}` : ''));
+        lines.push(`${vis.length} animals | ${move === 'idle' ? 'Stand' : move === 'eat' ? 'Eat' : 'Walk'} on the spot` + (missing.length && move !== 'walk' ? ` | no such move (${move === 'eat' ? 'stands instead' : 'holds pose'}): ${missing.join(', ')}` : ''));
       }
     }
   } else if (view === 'track') {
     if (track.list.length === 1) {
       const a = track.list[0], o = OV.get(a.body);
-      lines.push(`${nameOf(a.m.kind)} | walking track | ${a.track.state === 'walk' ? 'walking' : 'standing (stop)'}`);
-      lines.push(`ground speed ${(o?.speed ?? a.track.speed).toFixed(2)} m/s (game ${gameSpeed(a.m.kind).toFixed(2)}) | legs x${(a.now?.timeScale ?? 0).toFixed(2)} | foot slide ${slideCm(a.body)}`);
+      const run = a.track.run;
+      const gait = a.track.state === 'walk' ? 'walking' : 'standing (stop)';
+      lines.push(`${nameOf(a.m.kind)} | ${run ? 'running' : 'walking track | ' + gait}`);
+      const pace = run ? '' : ` (game ${gameSpeed(a.m.kind).toFixed(2)})`;
+      lines.push(`ground speed ${(o?.speed ?? a.track.speed).toFixed(2)} m/s${pace} | legs x${(a.now?.timeScale ?? 0).toFixed(2)} | foot slide ${slideCm(a.body)}`);
     } else {
       lines.push(`Parade: ${track.list.length} animals on one loop at ${(.6 * speedK).toFixed(2)} m/s, legs matched to the ground`);
       const worst = track.list.map(a => [a, OV.get(a.body)?.slides]).filter(([, s]) => s?.length).map(([a, s]) => [nameOf(a.m.kind), s.reduce((x, y) => x + y, 0) / s.length]).sort((x, y) => y[1] - x[1]).slice(0, 3);
@@ -780,8 +868,9 @@ function makeCell(m, step, n) {
   else if (clip === m.clips.walk) act.timeScale = walkRate(m, m.kind, travel ? gameSpeed(m.kind) : undefined);
   else if (step.back) { act.timeScale = -1; act.time = clip.duration; }
   else act.timeScale = clip === m.clips.idle || clip === m.clips.eat ? KINDS[m.kind].calm ?? 1 : 1;
-  const turning = step.look ? makeLook(body, m.kind) : null;
-  return { m, body, legs, neck, look: turning, age: 0, mixer, act, travel, turn: step.turn || 0, n, cam: step.cam || 'side', title: step.title, dur: step.dur, camera: new THREE.PerspectiveCamera(32, 1, .1, 600) };
+  const dip = clip === m.clips.eat ? KINDS[m.kind].eatDip || 0 : 0;   // 2026-12-03: hippo A lowers its neck to eat, as in the game
+  const turning = step.look || dip ? makeLook(body, m.kind) : null;
+  return { m, body, legs, neck, look: turning, dip, lookTurns: !!step.look, age: 0, mixer, act, travel, turn: step.turn || 0, n, cam: step.cam || 'side', title: step.title, dur: step.dur, camera: new THREE.PerspectiveCamera(32, 1, .1, 600) };
 }
 function showPage(i) {
   clearCells();
@@ -849,7 +938,7 @@ function debugFrame(real) {
   // one screen lasts as long as its longest movement (shorter ones repeat)
   if ((dbg.t += dt) >= Math.max(...dbg.cells.map(c => c.dur))) { if (dbg.i + 1 >= pages) return nextAnimal(); showPage(dbg.i + 1); }
   for (const c of dbg.cells) {
-    if (c.look) stepLook(c.look, c.mixer, dt, 1, c.look.max * Math.sin((c.age += dt) * 1.4));
+    if (c.look) stepLook(c.look, c.mixer, dt, 1, c.lookTurns ? c.look.max * Math.sin((c.age += dt) * 1.4) : 0, c.dip);
     else c.mixer.update(dt);
     if (c.travel) {
       const v = gameSpeed(c.m.kind);
@@ -1020,7 +1109,7 @@ renderer.setAnimationLoop(() => {
   ground.position.set(Math.round(controls.target.x / 20) * 20, 0, Math.round(controls.target.z / 20) * 20);
   sun.target.position.set(controls.target.x, 0, controls.target.z); sun.position.copy(sun.target.position).add(sunOffset);
   controls.update();
-  const entries = view === 'beh' ? gameList().map(a => ({ body: a.body, m: a.m, kind: a.kind })) : view === 'lineup' && pick === 'flock' ? [] : shown.map(a => ({ body: a.body, m: a.m, kind: a.m.kind }));
+  const entries = view === 'beh' ? gameList().map(a => ({ body: a.body, m: a.m, kind: a.kind })) : view === 'lineup' && pick === 'flock' ? [] : shown.map(a => ({ body: a.body, m: a.m, kind: a.m.kind, runAction: a.track?.run ? a.now : null }));
   updateOverlays(entries, dt, view !== 'lineup');
   updateMarks(dt);
   renderer.render(scene, camera);

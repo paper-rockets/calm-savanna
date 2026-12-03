@@ -8,7 +8,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 export const KINDS = {   // also read by animal-sandbox.html
   // 2026-12-03, owner 'add ostrich', 'make it walk': its own clip only stood (now Idle); Walk made by
   // tools/animals/ostrich_walk.cjs (2 model units per 1 s cycle, about 1.0 m at this size). Placed by NEW_ANIMALS.
-  ostrich:          { height: 2.4, stride: 1.0, speed: .9, herds: 0, n: [0, 0] },
+  // 2026-12-03 (Gemini notes): its Idle curled the whole head and neck inside the body for about 1.5 s; soften keeps part of the
+  // neck bend (bones 12_066 to ..._075, the neck the head-turn also uses).
+  ostrich:          { height: 2.4, stride: .9, speed: .9, herds: 0, n: [0, 0], soften: { clip: 'Idle', bones: /_0(6[6-9]|7[0-5])$/, keep: .4 } },   // stride 1.0 -> .9 (2026-12-03, measured, slid 6-8 cm)
   // 2026-11-25, owner: 'replace our zebra'. New zebra.glb = planeta-elefante's Zebra (Sketchfab, CC-BY 4.0, 2,508 triangles,
   // was Jungle Jim's cartoon zebra, 20k; old file in tools/animals/old/zebra_jungle_jim.glb). Clips renamed by
   // tools/animals/rename_clips.cjs: Walk, Idle, Run, HeadNod (head dips halfway), LieDown. No eating clip (the old
@@ -19,26 +21,36 @@ export const KINDS = {   // also read by animal-sandbox.html
   elephant_b:       { extras: ['rest', 'idle down', 'idle trumpet', ['drop', 'sleep*', 'wakeup']], shoulder: [3.0, 1.25], stride: 2.47, speed: 1.2, herds: 8, n: [3, 5] },
   // 2026-11-22, owner: 'giraffes are moving too fast'. Walk speed 1.2 -> 0.8 (the legs follow it, so no sliding), and calm = how
   // fast the standing and eating clips play (1 = as made; 0.55 = slow, heavy animal). Same for the other giraffe and the calf.
-  giraffe_motions:  { extras: [['StartDrinking', 'loopDrinking*', 'EndDrinking']], height: 5.2, measureClip: 'loopIdle01', stride: 2.43, speed: 0.8, calm: 0.55, herds: 5, n: [2, 4] },
-  giraffe_rigged:   { height: 5.0, stride: 5.1, speed: 0.8, calm: 0.55, herds: 4, n: [2, 3] },
+  // 2026-12-03, owner: 'standing giraffes move too fast': calm .55 -> .4 (calf .6 -> .45); the sandbox line-up now uses calm too.
+  // 2026-12-03, owner: 'delete giraffe b': giraffe_rigged removed (file in tools/animals/old; its settings were height 5.0,
+  // stride 5.1, herds 4, n [2, 3]); Giraffe A takes its 4 herd spots, so herds 5 -> 9.
+  // 2026-12-03, owner: 'remove the eating action for giraffes, no eating, no drink, nothing where they bend': noEat (they stand
+  // instead) and the drinking extra taken out (was extras: [['StartDrinking', 'loopDrinking*', 'EndDrinking']]).
+  giraffe_motions:  { noEat: true, height: 5.2, measureClip: 'loopIdle01', stride: 2.43, speed: 0.8, calm: 0.4, herds: 9, n: [2, 4] },
   // 2026-11-22: calf 3.1 m, 60 % of the adult, as in the owner's reference scene (Savanna Contemplation: giraffe 5.0 m, calf 3.0 m); was 2.55 m, stride 1.18
   // (later the same day: the owner's picture, 'must match', has a much smaller calf, about a third of the adult: back to 2.55 m)
-  giraffe_calf:     { asset: 'giraffe_motions', height: 2.55, measureClip: 'loopIdle01', stride: 1.18, speed: 0.75, calm: 0.6, herds: 0, n: [0, 0] },
+  giraffe_calf:     { asset: 'giraffe_motions', noEat: true, height: 2.55, measureClip: 'loopIdle01', stride: 1.18, speed: 0.75, calm: 0.45, herds: 0, n: [0, 0] },
   // 2026-12-03, owner 'Use Elephant B', 'make baby of it': Elephant A (its walk looked wrong) is out of the game; the calf is B at half size.
   elephant_calf:    { asset: 'elephant_b', shoulder: [1.5, 1.25], stride: 1.24, speed: 1, herds: 0, n: [0, 0] },
   // Both rhino files step shorter with one pair of legs than the other (Rhino A front 1.9 / back 1.57 m, Rhino B front
   // 1.1 / back 1.7 m), so no single leg speed keeps all four still: the middle value splits the slide between them.
   rhino_rebuilt:    { shoulder: [1.7, 1.16], stride: 1.73, speed: 1.0, herds: 4, n: [1, 2] },
   rhino_walk:       { shoulder: [1.75, 40], heading: 90, stride: 1.4, speed: 1.0, herds: 3, n: [1, 2], walkClip: 'CINEMA_4D_Principal' },
-  hippo_a:          { shoulder: [1.55, 0.0168], heading: 161, stride: 1.25, speed: 0.8, herds: 2, n: [2, 4] },
+  // 2026-12-03 (Gemini notes checked): stride 1.25 -> 1.32 (measured from the planted feet, slide 6-8 cm), and its
+  // 'Eating' only moved the mouth with the head held high: eatDip lowers the neck while it eats (stepLook).
+  hippo_a:          { shoulder: [1.55, 0.0168], heading: 161, stride: 1.32, speed: 0.8, herds: 2, n: [2, 4], eatDip: 55 },
   hippo_b:          { extras: ['idle_02', 'idle_03', 'yes'], shoulder: [1.52, 0.0114], stride: .88, speed: 0.8, herds: 2, n: [2, 4] },
   // 2026-11-23, owner: 'make baby hippo and baby rhino'. Same files as the adults at about 45 % size (like the elephant and giraffe calves);
   // stride shrinks with the size so the feet do not slide. Not placed in the game yet (herds: 0).
   // 2026-11-25: strides measured from the planted feet (hippo was .56, rhino .81) and speeds lowered (was .8 / 1.0) so the
   // small legs go about 1.4 times their normal pace instead of twice.
-  hippo_calf:       { asset: 'hippo_a', shoulder: [0.7, 0.0168], heading: 161, stride: .6, speed: .55, herds: 0, n: [0, 0] },
+  hippo_calf:       { asset: 'hippo_a', shoulder: [0.7, 0.0168], heading: 161, stride: .6, speed: .55, herds: 0, n: [0, 0], eatDip: 55 },
   rhino_calf:       { asset: 'rhino_rebuilt', shoulder: [0.8, 1.16], stride: 1.01, speed: .75, herds: 0, n: [0, 0] },
-  flamingo:         { extras: ['flapping', 'idle_Pause', 'sleep'], height: 1.36, stride: .53, speed: .34, herds: 0, n: [0, 0] },
+  // 2026-12-03, owner: 'show the other' flamingo, 'add moves': flamingo_b (7.9k triangles, smooth) had only a one-leg stand;
+  // Walk and Idle made by tools/animals/flamingo_b_moves.cjs (1.0 model unit per 1.2 s cycle), one-leg stand kept as OneLeg.
+  // Owner 'Yes, replace it': the game's flamingo (flocks, flamingo scene) now IS flamingo_b; the old low-poly flamingo.glb is in
+  // tools/animals/old (its settings were: extras flapping, idle_Pause, sleep; stride .53).
+  flamingo:         { asset: 'flamingo_b', extras: ['OneLeg'], height: 1.36, measureClip: 'Idle', stride: .47, speed: .34, herds: 0, n: [0, 0] },
   // The owner's Monkey_B3.blend has no walk, so it trots on its Run. That Run moves the pelvis forward inside the
   // file (and jumped back each loop), so the forward drift is taken out and the body moves instead.
   // 2026-11-22, owner: "Yes, add lions". The lion with a walk (Blender: leopard walk copied on, clips "Idle" and "Walk"). Not scattered
@@ -60,15 +72,19 @@ export const KINDS = {   // also read by animal-sandbox.html
   gazelle:          { shoulder: [0.85, 3.2], stride: 0.93, speed: 1.2, herds: 0, n: [0, 0] },
   // 2026-11-25: planted paws stood 4 to 5 cm above the ground (the swinging toes dip lower), so sink 3.5 cm. Stride measured
   // 1.23 to 1.28 m: unchanged. "Idle" was broken (stood on its tail): rewritten by tools/animals/leopard_idle.cjs.
-  leopard:          { extras: ['Idle2'], shoulder: [0.75, 113], measureClip: 'Walk', stride: 1.24, speed: .8, herds: 0, n: [0, 0], sink: .035 },
+  // 2026-12-03 (Gemini notes checked): Idle2 starts lying and ends standing, so a standing leopard dropped to the floor in
+  // one frame: now played backwards first (lies down), then forwards (gets up). Stride 1.24 -> 1.1 (paws slid 9-15 cm).
+  leopard:          { extras: [['-Idle2', 'Idle2']], shoulder: [0.75, 113], measureClip: 'Walk', stride: 1.1, speed: .8, herds: 0, n: [0, 0], sink: .035 },
   // 2026-11-22, owner sent 4 more models (Downloads), compressed (5 to 47 MB -> 1 to 6 MB: textures to WebP 1024, unused clips and keyframes dropped).
   // Herds: 0 (not in the game). The CC-BY-NC / CC-BY-NC-SA licences of three of them forbid selling the game: see HANDOFF.md.
   // 2026-11-25: strides measured from the planted feet (was 1.2 / .8 / 1.3). Alligator B was 1.8 m long next to A's 3.6 m:
   // now 2.5 m (height .45 -> .62). Speeds raised so the legs do not play in extreme slow motion (was .5 / .5 / .7).
-  alligator_a:      { height: .5, stride: 1.68, speed: 1.0, herds: 0, n: [0, 0] },
+  // 2026-12-03 (Gemini notes checked): its Idle slowly reared the head 38 cm with the jaws open; soften keeps a quarter of
+  // the spine, neck, head and jaw movement (head now 22-32 cm high). Stride 1.68 -> 1.4 (front feet want 1.55, back feet 1.2-1.3; slid 5-19 cm).
+  alligator_a:      { height: .5, stride: 1.4, speed: 1.0, herds: 0, n: [0, 0], soften: { clip: 'Idle', bones: /^(Spine|Neck|Head|fJaw)/, keep: .25 } },
   alligator_b:      { height: .62, heading: 90, stride: 1.65, speed: 1.0, herds: 0, n: [0, 0] },
   lion_cotw:        { extras: ['yawn', 'grooming', 'rest_lick_paws'], height: 1.2, measureClip: 'Walk', stride: 1.4, speed: .9, herds: 0, n: [0, 0] },
-  baboon:           { shoulder: [0.56, 0.36], stride: .9, speed: 1.5, herds: 4, n: [6, 12], walkClip: 'Run', inPlace: 'macaque_Pelvis_bone' },   // stride: least slide in the sandbox (2026-11-21 sweep)
+  baboon:           { shoulder: [0.56, 0.36], stride: .53, speed: .65, herds: 4, n: [6, 12], walkClip: 'Walk' },
 };
 export const CLIPS = {
   walk: /^(walk|walking|loopWalk|02_Walk|Loco_WalkSlow)$/i,
@@ -91,8 +107,10 @@ export function measureAnimal(gltf, kind) {
   const named = (n) => animations.find((a) => a.name.replace(/^.*\|/, '') === n.replace(/^-|\*$/g, ''));
   const extras = (k.extras || []).map((e) => [].concat(e)).filter((steps) => steps.every(named));
   for (const steps of extras) for (const s of steps) { const c = named(s); clips['x:' + c.name.replace(/^.*\|/, '')] = c; }
+  if (k.noEat) delete clips.eat;   // kinds that never bend down to eat: told to eat, they play their standing clip
   if (k.walkClip) clips.walk = animations.find((a) => a.name.replace(/^.*\|/, '') === k.walkClip) || clips.walk;
   if (k.inPlace && clips.walk) keepInPlace(clips.walk, k.inPlace);
+  if (k.soften) soften(named(k.soften.clip), k.soften.bones, k.soften.keep);
 
   const measureClip = k.measureClip && animations.find((a) => a.name === k.measureClip);
   const measureMixer = measureClip ? new THREE.AnimationMixer(root) : null;
@@ -144,6 +162,18 @@ function keepInPlace(clip, bone) {
   if (n < 2 || span <= 0) return;
   const drift = [0, 1, 2].map(i => v[(n - 1) * 3 + i] - v[i]);
   for (let k = 0; k < n; k++) for (let i = 0; i < 3; i++) v[k * 3 + i] -= drift[i] * (t[k] - t[0]) / span;
+}
+
+// Make some bones of a clip move less: every key turns only 'keep' of the way from the clip's first pose. Once per shared clip.
+function soften(clip, bones, keep) {
+  if (!clip || clip.userData?.softened) return;
+  const first = new THREE.Quaternion(), q = new THREE.Quaternion();
+  for (const t of clip.tracks) {
+    if (!t.name.endsWith('.quaternion') || !bones.test(t.name.replace(/\.quaternion$/, '').replace(/^.*\//, ''))) continue;
+    first.fromArray(t.values, 0);
+    for (let i = 4; i < t.values.length; i += 4) { q.fromArray(t.values, i); first.clone().slerp(q, keep).toArray(t.values, i); }
+  }
+  clip.userData = { ...clip.userData, softened: true };
 }
 
 // Lying, sleeping and getting-up clips went up to 32 cm under the ground (2026-12-03). The whole model is raised, moment
@@ -207,11 +237,12 @@ export function walkRate(model, kind, speed = KINDS[kind].speed) {
 }
 
 export const FOOT_BONES = {   // also read by animal-sandbox.html (video debug foot markers)
+  baboon: /^macaque_[lr]_(Hand|Foot)_bone$/,
   elephant_b: /Leg[12]_LoResFoot/,
   giraffe_motions: /Leg_BallSHJnt/,
-  giraffe_rigged: /^hoof_/,
   zebra: /^Bip01_[LR]_(Foot|Hand)_\d+$/,
   flamingo: /^foot[lr]_\d+_\d+$/,
+  flamingo_b: /^Leg_Ankle_[LR]_/,
   rhino_rebuilt: /^[LR]_(Ankle|Wrist)/,       // back feet + front feet (Gemini review 2026-11-21: front feet had no markers)
   rhino_walk: /^Bip01_[LR]_(Foot|Hand)_/,
 };
@@ -264,30 +295,34 @@ const OSTRICH_NECK_BONE = "12_066";
 const UP = new THREE.Vector3(0, 1, 0), turnQ = new THREE.Quaternion(), parentQ = new THREE.Quaternion();
 const GIRAFFE_NECK = {
   giraffe_motions: /^Giraffe_(Neck_(04|05|Top)SHJnt|Head_TopSHJnt)/,
-  giraffe_rigged: /^(neck_C(3|2|1)_|skull_)/,
+  hippo_a: /^Hipo_(Neck_(01|02|Top)SHJnt|Head_TopSHJnt)/,   // 2026-12-03: hippo A and its calf never turned (same naming as the giraffe)
 };
 export function makeLook(body, kind) {
   let head = null;
   body.traverse((o) => { if (!head && o.isBone && /head/i.test(o.name) && !/nub|end|top|jaw|fore/i.test(o.name)) head = o; });
   const bones = [];
   // 2026-12-03: neither giraffe turned (their head bones are called ..._TopSHJnt and 'skull'), so their upper neck is named here
-  const neck = GIRAFFE_NECK[/^giraffe/.test(kind) ? KINDS[kind].asset || kind : ''];
+  const neck = GIRAFFE_NECK[KINDS[kind]?.asset || kind];
   if (neck) body.traverse((o) => { if (o.isBone && neck.test(o.name)) bones.push(o); });
   else if (kind === 'ostrich') { for (let b = body.getObjectByName(OSTRICH_NECK_BONE); b?.isBone && bones.length < 4; b = b.children.find((c) => c.isBone)) bones.push(b); }
   else for (let b = head; b?.isBone && bones.length < 4 && (b === head || /neck|head/i.test(b.name)); b = b.parent) bones.unshift(b);
-  return { bones, base: [], yaw: 0, goal: 0, wait: 2 + 6 * Math.random(), max: /^giraffe/.test(kind) ? .7 : /^elephant|^rhino|^hippo/.test(kind) ? .45 : .85 };
+  return { body, bones, base: [], yaw: 0, goal: 0, dip: 0, wait: 2 + 6 * Math.random(), max: /^giraffe/.test(kind) ? .7 : /^elephant|^rhino|^hippo/.test(kind) ? .45 : .85 };
 }
 // amount: 0 = look straight ahead, 1 = full turn allowed. fixed: an exact angle (the sandbox's test box).
-export function stepLook(look, mixer, dt, amount, fixed) {
+// dip: degrees the neck bends down (2026-12-03: hippo A eats with its head lowered, KINDS eatDip), eased in and out.
+export function stepLook(look, mixer, dt, amount, fixed, dip = 0) {
   look.base.forEach((q, i) => look.bones[i].quaternion.copy(q));
   mixer.update(dt);
   if ((look.wait -= dt) <= 0) { look.wait = 3 + 8 * Math.random(); look.goal = Math.random() < .35 ? 0 : (Math.random() * 2 - 1) * look.max; }
   look.yaw = fixed ?? THREE.MathUtils.damp(look.yaw, look.goal * amount, 1.6, dt);
+  look.dip = dt > 0 ? THREE.MathUtils.damp(look.dip, THREE.MathUtils.degToRad(dip), 1.2, dt) : THREE.MathUtils.degToRad(dip);
   look.base = look.bones.map((b, i) => (look.base[i] || new THREE.Quaternion()).copy(b.quaternion));
-  if (Math.abs(look.yaw) < .001) return;
-  turnQ.setFromAxisAngle(UP, look.yaw / look.bones.length);
-  for (const b of look.bones) {
+  const turns = [];
+  if (Math.abs(look.yaw) >= .001) turns.push(turnQ.setFromAxisAngle(UP, look.yaw / look.bones.length).clone());
+  if (Math.abs(look.dip) >= .001) turns.push(new THREE.Quaternion().setFromAxisAngle(SIDE.set(1, 0, 0).applyQuaternion(look.body.getWorldQuaternion(parentQ)), look.dip / look.bones.length));
+  for (const q of turns) for (const b of look.bones) {
     b.parent.getWorldQuaternion(parentQ);
-    b.quaternion.premultiply(parentQ.clone().invert().multiply(turnQ).multiply(parentQ));
+    b.quaternion.premultiply(parentQ.clone().invert().multiply(q).multiply(parentQ));
   }
 }
+const SIDE = new THREE.Vector3();

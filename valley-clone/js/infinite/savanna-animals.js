@@ -7,7 +7,7 @@ import { SINK } from './chunks-data.js';
 import { riverDistance, tarnDistance, tarnEdge, TARN } from './valley-shape.js';
 import { PAINTED_SAVANNA } from './savanna-painted.js';
 import { PAINTED_SURFACE_PHASE } from './savanna-lighting.js';
-import { paintAnimal } from './savanna-animal-paint.js';
+import { paintAnimal, varyCoat } from './savanna-animal-paint.js';
 import { makeLook, stepLook, KINDS, measureAnimal, cloneAnimal, walkRate, roomNeeded } from './savanna-animal-model.js';
 export { KINDS, CLIPS } from './savanna-animal-model.js';
 import { createWildlifePass, includeCalf } from './savanna-wildlife-pass.js';
@@ -22,8 +22,8 @@ const BUILD_R = 700, DROP_R = 900, FULL_R = 200, PUSH_R = 80, HOME_R = 220;
 const SAVANNA2_PLAN = {
   zebra: [[-150, -150, 60, 45], [350, 150, 80], [700, -900, 350], [1500, 300, 350], [-600, -1200, 350], [1900, 900, 300], [-1500, 800, 300], [200, -1900, 350], [-1900, -1300, 300], [1100, 1900, 300], [-300, 2000, 300], [900, -2000, 300]],
   elephant_b: [[300, 480, 80, 40], [420, 720, 200], [520, 820, 200], [1200, 1350, 200], [-2300, -900, 300], [1500, 2300, 200], [-2100, 300, 300], [-800, 900, 200]],
-  giraffe_motions: [[500, 1060, 180, 40], [-1500, -300, 200, 40], [-900, -2300, 300], [900, 1250, 150], [1700, -1200, 250]],
-  giraffe_rigged: [[620, 1000, 180], [-1000, -2400, 300], [-2400, 100, 300], [0, -2500, 300]],
+  // 2026-12-03: Giraffe B deleted (owner); its 4 spots (the last 4) now hold Giraffe A herds
+  giraffe_motions: [[500, 1060, 180, 40], [-1500, -300, 200, 40], [-900, -2300, 300], [900, 1250, 150], [1700, -1200, 250], [620, 1000, 180], [-1000, -2400, 300], [-2400, 100, 300], [0, -2500, 300]],
   rhino_rebuilt: [[-1250, 1500, 300], [-1800, -600, 250], [600, 2100, 250], [1000, -1500, 250]],
   rhino_walk: [[-1100, 1700, 300], [-700, 300, 200], [-300, 1500, 250]],
   hippo_a: ['tarn', 'river'],
@@ -410,6 +410,7 @@ export function createSavannaAnimals({ scene, getLand, seed = 1, phone = false }
       const m = models[i];
       if (!m) continue;
       const { body, inner } = cloneAnimal(m);
+      if (PAINTED_SAVANNA && /^(giraffe|zebra)/.test(kind)) varyCoat(inner, r);   // 2026-12-03, owner: every giraffe its own spots, then 'zebra, if you could vary the coats'
       let off = herd.formation?.[i];
       if (!off) {
         const a = Math.PI * 2 * r(), d = 6 + 18 * r();
@@ -439,7 +440,8 @@ export function createSavannaAnimals({ scene, getLand, seed = 1, phone = false }
     herd.animals = null;
   }
   function play(a, name, speed = a.speed) {
-    const act = a.acts[name] || (name !== 'walk' && a.acts.rest) || a.acts.walk;
+    // 2026-12-03 (Gemini notes): animals with no eat clip froze mid-step on the walk clip when told to eat: they stand instead
+    const act = a.acts[name] || (name === 'eat' && a.acts.idle) || (name !== 'walk' && a.acts.rest) || a.acts.walk;
     if (!act) return;
     if (a.now !== act) {
       act.reset().play();
@@ -459,6 +461,7 @@ export function createSavannaAnimals({ scene, getLand, seed = 1, phone = false }
     const step = a.seq?.shift();
     if (!step) { a.seq = null; a.extraT = 0; play(a, a.state); return; }
     const back = step.startsWith('-'), loop = step.endsWith('*'), name = 'x:' + step.replace(/^-|\*$/g, '');
+    if (a.now && a.now === a.acts[name]) a.now.reset();   // same clip twice in a row (leopard lies down, then gets up): restart it, a finished clip stays paused
     play(a, name);
     const act = a.now, dur = act.getClip().duration;
     act.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); act.clampWhenFinished = !loop;
@@ -626,7 +629,7 @@ export function createSavannaAnimals({ scene, getLand, seed = 1, phone = false }
         // animation: every frame near the camera, a quarter of the frames farther out
         a.acc += dt;
         // head turns: less while walking, none while eating or in a calm move (lying, drinking)
-        if (!far || (frame & 3) === 0) { stepLook(a.look ??= makeLook(a.body, a.kind), a.mixer, a.acc, a.seq || a.state === 'eat' ? 0 : a.state === 'walk' ? .35 : 1); a.acc = 0; }
+        if (!far || (frame & 3) === 0) { stepLook(a.look ??= makeLook(a.body, a.kind), a.mixer, a.acc, a.seq || a.state === 'eat' ? 0 : a.state === 'walk' ? .35 : 1, undefined, !a.seq && a.state === 'eat' ? KINDS[a.kind]?.eatDip ?? 0 : 0); a.acc = 0; }
         if (far !== a.far) { a.far = far; a.body.traverse((o) => { if (o.isMesh) o.castShadow = !far; }); }
         a.body.visible = !hidden?.(p);
         const pd = Math.hypot(p.x - cx, p.z - cz);

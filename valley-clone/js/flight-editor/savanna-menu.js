@@ -85,6 +85,13 @@ export function setupSavannaMenu(root, guis, { closeSettings, chooseTime, setupV
   // Soft focus on the main Scene page, right under the time of day (owner 2026-11-21: "just add to main page")
   const softFocusRow = panelButton(guis.sky, 'sf', 'Soft focus (depth of field)').closest('.controller');
   timeChoices.after(softFocusRow);
+  // Camera style (owner 2026-12-03: four picked from camera-lab.html; main.js CAMERA_STYLES)
+  if (window.CAMERA_STYLES) {
+    const camState = { style: window.getCameraStyle() };
+    const names = Object.fromEntries(Object.entries(window.CAMERA_STYLES).map(([k, v]) => [v.name, k]));
+    const camRow = guis.sky.add(camState, 'style', names).name('Camera').onChange(k => window.setCameraStyle(k)).domElement;
+    softFocusRow.after(camRow);
+  }
   // Tall grass editor on the main Scene page too, under Soft focus (owner 2026-11-22: 'add grass editor to main menu, for
   // faster access'); moved here from Tools, so there is one button for it, not two
   if (new URLSearchParams(location.search).get('tallgrass') !== '0') softFocusRow.after(panelButton(guis.sky, 'sg', 'Tall grass editor').closest('.controller'));

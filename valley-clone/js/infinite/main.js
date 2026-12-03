@@ -260,6 +260,60 @@ controls.minDistance = 8; controls.maxDistance = 35000;
 controls.maxPolarAngle = Math.PI * 0.495;
 controls.screenSpacePanning = false;
 controls.zoomSpeed = 1.2;
+// Camera styles (owner 2026-12-03: 'not loving existing cam', picked four from camera-lab.html). All on the same orbit camera:
+// glide = how long it keeps moving after you let go (lower damping = longer), cursor = zoom goes toward the finger/mouse,
+// focus = double-tap/double-click a spot on the ground and the camera turns around it ('jump' at once, 'glide' smoothly).
+const CAMERA_STYLES = {
+  game:      { name: 'Game camera', damping: .08, rotate: 1,   cursor: false, focus: null },
+  // owner 2026-12-03 'the precision controls': camera-lab Precision Orbit (settles fast, turns and zooms slower, zoom to cursor)
+  precision: { name: 'Precision',   damping: .27, rotate: .65, zoom: .7, cursor: true, focus: null },
+  silky:     { name: 'Silky',       damping: .04, rotate: .8,  cursor: false, focus: null },
+  smooth:    { name: 'Smooth',      damping: .06, rotate: 1,   cursor: true,  focus: null },
+  pivot:     { name: 'Pivot',       damping: .1,  rotate: 1,   cursor: true,  focus: 'jump' },
+  cinematic: { name: 'Cinematic',   damping: .05, rotate: .75, cursor: true,  focus: 'glide' },
+};
+let cameraStyle = CAMERA_STYLES.game, focusGlide = null;
+function setCameraStyle(key) {
+  if (!CAMERA_STYLES[key]) key = 'game';
+  cameraStyle = CAMERA_STYLES[key];
+  controls.dampingFactor = cameraStyle.damping;
+  controls.zoomToCursor = cameraStyle.cursor;
+  focusGlide = null;
+  try { localStorage.setItem('savannaCamera', key); } catch { /* private mode */ }
+}
+window.CAMERA_STYLES = CAMERA_STYLES; window.setCameraStyle = setCameraStyle;
+window.getCameraStyle = () => Object.keys(CAMERA_STYLES).find(k => CAMERA_STYLES[k] === cameraStyle);
+try { setCameraStyle(localStorage.getItem('savannaCamera') || 'game'); } catch { setCameraStyle('game'); }
+// where a screen point meets the ground (walks along the view ray against the land height)
+function groundAt(clientX, clientY) {
+  const r = renderer.domElement.getBoundingClientRect();
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2((clientX - r.left) / r.width * 2 - 1, -(clientY - r.top) / r.height * 2 + 1), camera);
+  const o = ray.ray.origin, d = ray.ray.direction, p = new THREE.Vector3();
+  const above = (s) => { p.copy(o).addScaledVector(d, s); return p.y - Math.max(land.height(p.x, p.z), SEA); };
+  let a = 0, s = 1;
+  while (s < 20000) {
+    if (above(s) < 0) { let b = s; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (above(m) < 0) b = m; else a = m; } above(b); return p.clone(); }
+    a = s; s *= 1.25;
+  }
+  return null;
+}
+function focusOn(clientX, clientY) {
+  if (!cameraStyle.focus) return;
+  const hit = groundAt(clientX, clientY);
+  if (!hit) return;
+  if (cameraStyle.focus === 'jump') { controls.target.copy(hit); controls.update(); }
+  else focusGlide = { from: controls.target.clone(), to: hit, start: performance.now() };
+}
+renderer.domElement.addEventListener('dblclick', (e) => { if (e.pointerType !== 'touch') focusOn(e.clientX, e.clientY); });
+{ let lastTap = 0, lastXY = [0, 0];
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (e.pointerType !== 'touch') return;
+    const now = performance.now();
+    if (now - lastTap < 300 && Math.hypot(e.clientX - lastXY[0], e.clientY - lastXY[1]) < 25) { focusOn(e.clientX, e.clientY); lastTap = 0; }
+    else { lastTap = now; lastXY = [e.clientX, e.clientY]; }
+  });
+}
 light = new Lighting(scene, renderer, camera, controls, hemi, sun);
 scene.fog.color.copy(light.fogColor);
 const aerial = new AerialLook(scene);          // height haze + sky dome (shared with the flight game)
@@ -549,6 +603,11 @@ function look(dt) {
     const dy = (g - t.y) * (1 - Math.exp(-dt * 1.5));
     t.y += dy; camera.position.y += dy;
   }
+  if (focusGlide) {   // Cinematic camera style: the turning point glides to the double-tapped spot
+    const a = Math.min(1, (performance.now() - focusGlide.start) / 550), s = a * a * (3 - 2 * a);
+    t.lerpVectors(focusGlide.from, focusGlide.to, s);
+    if (a === 1) focusGlide = null;
+  }
   controls.update();
   const cg = Math.max(land.height(camera.position.x, camera.position.z), SEA) + (PAINTED_SAVANNA ? 0.7 : 4);   // Savanna 2: down to 0.7 m above the grass (owner: can't go low)
   if (camera.position.y < cg) {
@@ -567,8 +626,8 @@ function look(dt) {
   // ~20 m, full from ~120 m; turning too (owner 2026-11-17)
   if (sav2) groundSlow = 0.25 + 0.75 * Math.sqrt(THREE.MathUtils.smoothstep(agl, 1, 120));
   controls.panSpeed = sav2 && !cozy ? Math.max(.75, groundSlow) : groundSlow;
-  controls.zoomSpeed = 1.2 * controls.panSpeed;
-  controls.rotateSpeed = sav2 ? 0.45 + 0.55 * groundSlow : 1;
+  controls.zoomSpeed = 1.2 * controls.panSpeed * (cameraStyle.zoom ?? 1);
+  controls.rotateSpeed = (sav2 ? 0.45 + 0.55 * groundSlow : 1) * cameraStyle.rotate;
 }
 
 // ------------------------------------------------ villages: click the ground
@@ -926,6 +985,25 @@ function updateLens(dt) {
   if (lens.tap?.animal && !lens.tap.animal.parent) lens.tap = null;   // that animal left the scene
   let want;
   if (atmosphere.dofFocusMode === 'manual') want = atmosphere.dofDistance;
+  else if (atmosphere.dofFocusMode === 'centre') {
+    // owner 2026-12-03 'autofocus centre' (as in the E:\Z REA\dof demo): sharp on whatever is in the middle of the picture,
+    // an animal there first, else the ground; looked up ten times a second, the focus then eases there
+    lens.pickT -= dt;
+    if (lens.pickT <= 0 || lens.centreDist === undefined) {
+      lens.pickT = .1;
+      const r = renderer.domElement.getBoundingClientRect();
+      const g = groundAt(r.left + r.width / 2, r.top + r.height / 2);
+      let best = g ? camera.position.distanceTo(g) : camera.position.distanceTo(controls.target);
+      for (const o of lensAnimals()) {
+        const p = lensAim(o), d = camera.position.distanceTo(p);
+        if (d > 400 || d > best) continue;
+        p.project(camera);
+        if (p.z < 1 && Math.abs(p.x) < .08 && Math.abs(p.y) < .12) best = d;
+      }
+      lens.centreDist = best;
+    }
+    want = lens.centreDist;
+  }
   else if (lens.tap?.animal) want = camera.position.distanceTo(lensAim(lens.tap.animal));
   else if (lens.tap?.point) want = camera.position.distanceTo(lens.tap.point);
   else {
@@ -945,6 +1023,7 @@ function updateLens(dt) {
     want = lens.pick?.parent ? camera.position.distanceTo(lensAim(lens.pick)) : camera.position.distanceTo(controls.target);
   }
   lens.dist += (want - lens.dist) * (1 - Math.exp(-dt * 4));
+  window.__lensFocus = lens.dist;   // read by test scripts only
   post.setLensFocus(lens.dist, atmosphere.dofDepth);
   // Lower detail far away (graded-render.js): half size where the blur is at least 4 px, quarter size from 8 px,
   // so the coarser pixels always sit under enough blur. Same blur sum as atmosphere-post.js lensCoc (behind the focus).
